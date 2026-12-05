@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Lock } from 'lucide-react'
 import { toast } from 'sonner'
+import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { TableCell, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { useUpsertProgramMonth } from '../../hooks/use-lupg-queries'
 import { type ProgramReportRow } from '../../types'
 import { type EditabilityResult } from '../utils/editability'
+import { type TurbaProgress } from '../utils/turba-progress'
 
 interface Props {
   rowLabel: string
@@ -16,6 +18,7 @@ interface Props {
   existing: ProgramReportRow | undefined
   editability: EditabilityResult
   layout?: 'row' | 'card'
+  turbaProgress?: TurbaProgress | null
 }
 
 export function ProgramEditableRow({
@@ -26,97 +29,120 @@ export function ProgramEditableRow({
   existing,
   editability,
   layout = 'row',
+  turbaProgress,
 }: Props) {
-  const upsert = useUpsertProgramMonth()
-  const [denominator, setDenominator] = useState(
-    () => existing?.denominator?.toString() ?? ''
+  const upsert = useUpsertProgramMonth(
+    `${kelompokId}:${monthKey}:${programCode}`
   )
-  const [count, setCount] = useState(
-    () => existing?.count_this_month?.toString() ?? ''
-  )
-  const [notes, setNotes] = useState(existing?.notes ?? '')
+  const isTurba = turbaProgress !== undefined
+  const previousSensus = turbaProgress?.previousSensus
+  const savedDenominator =
+    isTurba && existing?.denominator === 0
+      ? ''
+      : (existing?.denominator?.toString() ?? '')
+  const savedCount = existing?.count_this_month?.toString() ?? ''
+  const savedNotes = existing?.notes ?? ''
+  const [denominatorDraft, setDenominatorDraft] = useState<string>()
+  const [countDraft, setCountDraft] = useState<string>()
+  const [notesDraft, setNotesDraft] = useState<string>()
+  const denominator = denominatorDraft ?? savedDenominator
+  const count = countDraft ?? savedCount
+  const notes = notesDraft ?? savedNotes
 
-  useEffect(() => {
-    // Sync local form state to server row when the row identity or revision
-    // changes. Intentional "form mirrors server data" pattern.
+  const denomNum = isTurba
+    ? Number(denominator) || previousSensus || 0
+    : parseInt(denominator, 10) || 0
+  const countNum = isTurba ? Number(count) : parseInt(count, 10) || 0
 
-    setDenominator(existing?.denominator?.toString() ?? '')
-    setCount(existing?.count_this_month?.toString() ?? '')
-    setNotes(existing?.notes ?? '')
-
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [existing?.id, existing?.updated_at])
-
-  const saveNumeric = () => {
+  const save = async (includeNotes: boolean) => {
     if (!editability.editable) return
-    const denomVal = parseInt(denominator, 10) || 0
-    const countVal = parseInt(count, 10) || 0
-    if (countVal > denomVal) {
-      toast.error('Jumlah capaian tidak boleh melebihi jumlah sensus')
+    if (includeNotes && notes === savedNotes) return
+    if (
+      !includeNotes &&
+      isTurba &&
+      denominator === savedDenominator &&
+      count === savedCount
+    ) {
       return
     }
-    upsert.mutate(
-      {
+    if (
+      isTurba &&
+      (!Number.isSafeInteger(denomNum) ||
+        !Number.isSafeInteger(countNum) ||
+        denomNum < 0 ||
+        countNum < 0)
+    ) {
+      toast.error('Sensus dan Realisasi harus berupa bilangan bulat minimal 0')
+      return
+    }
+    if (countNum > denomNum) {
+      toast.error(
+        isTurba
+          ? 'Realisasi bulan ini tidak boleh melebihi Sensus'
+          : 'Jumlah capaian tidak boleh melebihi jumlah sensus'
+      )
+      return
+    }
+    try {
+      await upsert.mutateAsync({
         kelompok_id: kelompokId,
         month: monthKey,
         program_code: programCode,
-        denominator: denomVal,
-        count_this_month: countVal,
-      },
-      {
-        onError: (e: unknown) => {
-          toast.error(e instanceof Error ? e.message : 'Gagal menyimpan')
-        },
+        denominator: denomNum,
+        count_this_month: countNum,
+        ...(includeNotes ? { notes } : {}),
+      })
+      setDenominatorDraft((draft) =>
+        draft === denominatorDraft ? undefined : draft
+      )
+      setCountDraft((draft) => (draft === countDraft ? undefined : draft))
+      if (includeNotes) {
+        setNotesDraft((draft) => (draft === notesDraft ? undefined : draft))
       }
-    )
-  }
-
-  const saveNotes = () => {
-    if (!editability.editable) return
-    if ((notes ?? '') === (existing?.notes ?? '')) return
-    const denomVal = parseInt(denominator, 10) || 0
-    const countVal = parseInt(count, 10) || 0
-    if (countVal > denomVal) {
-      toast.error('Jumlah capaian tidak boleh melebihi jumlah sensus')
-      return
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Gagal menyimpan')
     }
-    upsert.mutate(
-      {
-        kelompok_id: kelompokId,
-        month: monthKey,
-        program_code: programCode,
-        denominator: denomVal,
-        count_this_month: countVal,
-        notes: notes,
-      },
-      {
-        onError: (e: unknown) => {
-          toast.error(e instanceof Error ? e.message : 'Gagal menyimpan')
-        },
-      }
-    )
   }
 
-  const denomNum = parseInt(denominator, 10) || 0
-  const countNum = parseInt(count, 10) || 0
-  const pct = denomNum > 0 ? Math.round((countNum / denomNum) * 100) : null
+  const pct = isTurba
+    ? turbaProgress?.percentage
+    : denomNum > 0
+      ? Math.round((countNum / denomNum) * 100)
+      : null
+  const capaian = turbaProgress?.capaian?.toLocaleString('id-ID') ?? '—'
 
   const disabled = !editability.editable
   const notesLabel =
     programCode === 'SHOLAT_ACR' || programCode === 'GMKM'
       ? 'Keterangan'
       : 'Hasil Temuan'
+  const numericInputClass = isTurba
+    ? 'h-11 text-right tabular-nums md:ml-auto md:h-9 md:max-w-24'
+    : 'w-24'
 
   const sensusInput = (
     <Input
       type='number'
       min={0}
-      max={denomNum}
+      max={isTurba ? undefined : denomNum}
       value={denominator}
-      onChange={(e) => setDenominator(e.target.value)}
-      onBlur={saveNumeric}
+      placeholder={
+        previousSensus?.toString() ??
+        (isTurba && existing?.denominator === 0 ? '0' : undefined)
+      }
+      aria-label={isTurba ? `Sensus ${rowLabel}` : undefined}
+      aria-description={
+        previousSensus != null && !denominator
+          ? `Mengikuti Sensus terakhir tahun ini ${previousSensus}`
+          : undefined
+      }
+      onChange={(e) => setDenominatorDraft(e.target.value)}
+      onBlur={() => void save(false)}
       disabled={disabled}
-      className='w-24'
+      className={cn(
+        numericInputClass,
+        isTurba && 'placeholder:text-foreground/70'
+      )}
       inputMode='numeric'
     />
   )
@@ -126,27 +152,29 @@ export function ProgramEditableRow({
       type='number'
       min={0}
       value={count}
-      onChange={(e) => setCount(e.target.value)}
-      onBlur={saveNumeric}
+      aria-label={isTurba ? `Realisasi ${rowLabel}` : undefined}
+      onChange={(e) => setCountDraft(e.target.value)}
+      onBlur={() => void save(false)}
       disabled={disabled}
-      className='w-24'
+      className={numericInputClass}
       inputMode='numeric'
     />
   )
 
   const notesInput = (
     <Textarea
-      value={notes ?? ''}
-      onChange={(e) => setNotes(e.target.value)}
-      onBlur={saveNotes}
+      value={notes}
+      aria-label={isTurba ? `Hasil Temuan ${rowLabel}` : undefined}
+      onChange={(e) => setNotesDraft(e.target.value)}
+      onBlur={() => void save(true)}
       disabled={disabled}
       rows={2}
       placeholder='Tulis temuan / keterangan (opsional)'
-      className='min-w-40 resize-y'
+      className={cn('resize-y', isTurba ? 'min-w-0' : 'min-w-40')}
     />
   )
 
-  const pctDisplay = pct != null ? `${pct}%` : '-'
+  const pctDisplay = pct != null ? `${pct}%` : isTurba ? '—' : '-'
 
   if (layout === 'card') {
     return (
@@ -158,7 +186,11 @@ export function ProgramEditableRow({
               <Lock className='h-3 w-3' aria-label={editability.reason} />
             )}
           </div>
-          <div className='text-sm font-semibold tabular-nums'>{pctDisplay}</div>
+          {!isTurba && (
+            <div className='text-sm font-semibold tabular-nums'>
+              {pctDisplay}
+            </div>
+          )}
         </div>
         {disabled && editability.reason && (
           <div className='text-xs text-muted-foreground'>
@@ -171,10 +203,24 @@ export function ProgramEditableRow({
             {sensusInput}
           </label>
           <label className='flex flex-col gap-1'>
-            <span className='text-xs text-muted-foreground'>Jumlah</span>
+            <span className='text-xs text-muted-foreground'>
+              {isTurba ? 'Realisasi' : 'Jumlah'}
+            </span>
             {countInput}
           </label>
         </div>
+        {isTurba && (
+          <dl className='grid grid-cols-2 gap-2 rounded-md bg-muted/40 px-3 py-2 tabular-nums'>
+            <div>
+              <dt className='text-xs text-foreground/80'>Capaian</dt>
+              <dd className='text-sm font-semibold'>{capaian}</dd>
+            </div>
+            <div>
+              <dt className='text-xs text-foreground/80'>Persentase</dt>
+              <dd className='text-sm font-medium'>{pctDisplay}</dd>
+            </div>
+          </dl>
+        )}
         <label className='flex flex-col gap-1'>
           <span className='text-xs text-muted-foreground'>{notesLabel}</span>
           {notesInput}
@@ -185,7 +231,7 @@ export function ProgramEditableRow({
 
   return (
     <TableRow>
-      <TableCell className='border-b'>
+      <TableCell className={cn('border-b', isTurba && 'whitespace-normal')}>
         <div className='flex items-center gap-2'>
           {rowLabel}
           {disabled && (
@@ -203,7 +249,17 @@ export function ProgramEditableRow({
       </TableCell>
       <TableCell className='border-b text-right'>{sensusInput}</TableCell>
       <TableCell className='border-b text-right'>{countInput}</TableCell>
-      <TableCell className='border-b text-right text-muted-foreground tabular-nums'>
+      {isTurba && (
+        <TableCell className='border-b text-right font-semibold tabular-nums'>
+          {capaian}
+        </TableCell>
+      )}
+      <TableCell
+        className={cn(
+          'border-b text-right tabular-nums',
+          isTurba ? 'text-foreground/80' : 'text-muted-foreground'
+        )}
+      >
         {pctDisplay}
       </TableCell>
       <TableCell className='border-b'>{notesInput}</TableCell>

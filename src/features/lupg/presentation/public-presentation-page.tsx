@@ -114,6 +114,16 @@ export function PublicPresentationPage({ token }: PublicPresentationPageProps) {
     )
   }
 
+  if (payload && slides.length === 0) {
+    return (
+      <PublicPresentationState
+        icon={<Presentation />}
+        title='Materi yang dibagikan sudah tidak tersedia'
+        description='Hubungi penerbit untuk memperbarui pilihan slide.'
+      />
+    )
+  }
+
   return (
     <PresentationPlayer
       key={token}
@@ -123,9 +133,8 @@ export function PublicPresentationPage({ token }: PublicPresentationPageProps) {
       onExport={
         payload
           ? async (palette, onProgress) => {
-              const { exportPresentationPptx } = await import(
-                '../recap/presentation/pptx/export-presentation-pptx'
-              )
+              const { exportPresentationPptx } =
+                await import('../recap/presentation/pptx/export-presentation-pptx')
               return exportPresentationPptx(payload.data, {
                 palette,
                 onProgress,

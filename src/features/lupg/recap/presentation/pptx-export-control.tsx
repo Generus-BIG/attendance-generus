@@ -13,12 +13,14 @@ import { type CaptureProgress } from './pptx/capture-slides'
 
 export type PptxExportHandler = (
   palette: Palette,
-  onProgress?: (progress: CaptureProgress) => void
+  onProgress?: (progress: CaptureProgress) => void,
+  fullDeck?: boolean
 ) => Promise<{ warnings: string[] }>
 
 interface Props {
   onExport: PptxExportHandler
   disabled?: boolean
+  allowFullDeck?: boolean
   compact?: boolean
 }
 
@@ -26,6 +28,7 @@ export function PptxExportControl({
   onExport,
   disabled = false,
   compact = false,
+  allowFullDeck = false,
 }: Props) {
   const { palette } = usePalette()
   const [selectedPalette, setSelectedPalette] = useState<Palette>()
@@ -34,7 +37,7 @@ export function PptxExportControl({
   const pendingRef = useRef(false)
   const labelId = useId()
 
-  const download = async () => {
+  const download = async (fullDeck = false) => {
     if (disabled || pendingRef.current) return
     pendingRef.current = true
     setPending(true)
@@ -42,7 +45,8 @@ export function PptxExportControl({
     try {
       const { warnings } = await onExport(
         selectedPalette ?? palette,
-        setProgress
+        setProgress,
+        fullDeck
       )
       if (warnings.length) {
         toast.warning(
@@ -116,7 +120,7 @@ export function PptxExportControl({
         variant='outline'
         disabled={disabled || pending}
         aria-busy={pending}
-        onClick={download}
+        onClick={() => download()}
       >
         {pending ? (
           <Loader2 data-icon='inline-start' className='animate-spin' />
@@ -125,6 +129,16 @@ export function PptxExportControl({
         )}
         {pending ? 'Menyiapkan PPTX…' : 'Download PPTX'}
       </Button>
+      {allowFullDeck && (
+        <Button
+          type='button'
+          variant='ghost'
+          disabled={disabled || pending}
+          onClick={() => download(true)}
+        >
+          Ekspor semua slide
+        </Button>
+      )}
       {pending && (
         <p
           role='status'

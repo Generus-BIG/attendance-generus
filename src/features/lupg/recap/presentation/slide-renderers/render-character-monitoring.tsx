@@ -41,6 +41,7 @@ interface SlideArgs {
   reports: MonthlyReportRow[]
   activities: CharacterMonitoringActivityRow[]
   characterReports: CharacterMonitoringReportRow[]
+  monitoringTotals?: Record<string, number>
   masterSensus: SensusRow[]
   derivedSensus: Pick<SensusRow, 'kelompok_id' | 'category_code' | 'count'>[]
   slideNumber: number
@@ -682,6 +683,7 @@ function MonitoringRecapBody({
   characterReports,
   masterSensus,
   derivedSensus,
+  monitoringTotals,
   level,
 }: Pick<
   SlideArgs,
@@ -692,6 +694,7 @@ function MonitoringRecapBody({
   | 'characterReports'
   | 'masterSensus'
   | 'derivedSensus'
+  | 'monitoringTotals'
 > & { level?: CharacterLevelCode }) {
   const levels = level ? [level] : CHARACTER_LEVELS
   return (
@@ -729,12 +732,14 @@ function MonitoringRecapBody({
         </EditorialTableHeader>
         <EditorialTableBody>
           {levels.flatMap((currentLevel) => {
-            const sensus = monitoringSensusTotal(
-              currentLevel,
-              masterSensus,
-              derivedSensus,
-              effectiveKelompokList
-            )
+            const sensus = monitoringTotals
+              ? (monitoringTotals[currentLevel] ?? 0)
+              : monitoringSensusTotal(
+                  currentLevel,
+                  masterSensus,
+                  derivedSensus,
+                  effectiveKelompokList
+                )
             const rows = buildMonitoringRecapRows(
               currentLevel,
               activities,

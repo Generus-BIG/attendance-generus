@@ -41,6 +41,7 @@ export function ProgramSectionCard({
   }, [monthlyReports, programReports, program.code])
 
   const summary = programSummary({
+    program,
     currentMonthKey,
     reportByMonthKey,
     programRowByReportId,

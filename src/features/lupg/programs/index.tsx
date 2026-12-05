@@ -25,6 +25,7 @@ import { DesaOverviewTab } from './components/desa-overview-tab'
 import { ProgramAnalyticsCard } from './components/program-analytics-card'
 import { ShodaqohAnalyticsSection } from './components/shodaqoh-analytics-section'
 import { YearPicker } from './components/year-picker'
+import './program-analytics.css'
 
 interface Props {
   initialYear: number
@@ -109,13 +110,13 @@ export function YearlyProgramTracker({
           <ProfileDropdown />
         </div>
       </Header>
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div className='flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between'>
-          <div>
-            <h2 className='text-2xl font-bold tracking-tight'>
+      <Main className='program-analytics flex min-w-0 flex-1 flex-col gap-5 sm:gap-6'>
+        <div className='flex flex-wrap items-start justify-between gap-x-5 gap-y-4'>
+          <div className='min-w-0 flex-[1_1_26rem]'>
+            <h2 className='text-2xl leading-tight font-semibold tracking-tight sm:text-[1.75rem]'>
               Program Analytics {year}
             </h2>
-            <p className='text-muted-foreground'>
+            <p className='mt-1.5 text-sm leading-relaxed text-muted-foreground'>
               Monitoring progres program per kelompok. Input dilakukan di{' '}
               <Link
                 to='/admin/lupg/reports'
@@ -126,7 +127,7 @@ export function YearlyProgramTracker({
               .
             </p>
           </div>
-          <div className='flex flex-wrap items-center gap-2'>
+          <div className='analytics-period flex max-w-full flex-wrap items-center gap-2'>
             {effectiveTab === 'desa' ? (
               <MonthPicker
                 monthKey={effectiveMonthKey}
@@ -143,7 +144,7 @@ export function YearlyProgramTracker({
             value={effectiveTab}
             onValueChange={(v) => setTab(v as 'desa' | 'kelompok')}
           >
-            <TabsList>
+            <TabsList className='analytics-navigation'>
               <TabsTrigger value='desa'>Desa Overview</TabsTrigger>
               <TabsTrigger value='kelompok'>Per Kelompok</TabsTrigger>
             </TabsList>
@@ -168,7 +169,7 @@ export function YearlyProgramTracker({
             Belum ada program aktif.
           </div>
         ) : (
-          <div className='flex flex-col gap-4'>
+          <div className='analytics-kelompok flex min-w-0 flex-col gap-5'>
             <AttendanceCharts
               year={year}
               currentMonthKey={current}

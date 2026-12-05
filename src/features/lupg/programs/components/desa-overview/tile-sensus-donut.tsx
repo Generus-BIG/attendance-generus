@@ -53,7 +53,7 @@ export function TileSensusDonut({ slices, sensusTotal }: Props) {
   }
 
   return (
-    <div className='flex h-full flex-col rounded-lg border bg-card p-4'>
+    <div className='analytics-sensus flex h-full flex-col rounded-lg border bg-card p-4'>
       <div className='mb-3 text-xs font-medium text-muted-foreground'>
         Sensus per Kategori
       </div>
@@ -126,7 +126,7 @@ export function TileSensusDonut({ slices, sensusTotal }: Props) {
               >
                 <span className='inline-flex items-center gap-1.5 truncate'>
                   <span
-                    className={`inline-block h-2 w-2 rounded-full ${colorFor(i).replace('text-', 'bg-')}`}
+                    className={`inline-block h-2 w-2 rounded-full ${colorFor(i)} ${colorFor(i).replace('text-', 'bg-')}`}
                   />
                   <span className='truncate'>{s.category}</span>
                 </span>
