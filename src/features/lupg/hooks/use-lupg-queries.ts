@@ -1506,17 +1506,18 @@ export function useYearlyMetricsDesa(year: number) {
   })
 }
 
-export function useUpsertProgramMonth() {
+export function useUpsertProgramMonth(scopeId?: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: programsSvc.upsertProgramMonth,
-    onSuccess: (_row, vars) => {
+    scope: scopeId ? { id: scopeId } : undefined,
+    onSuccess: (row, vars) => {
       const year = parseInt(vars.month.slice(0, 4), 10)
-      qc.invalidateQueries({
+      qc.invalidateQueries({ queryKey: ['lupg', 'monthly-reports'] })
+      invalidateMonthlyReport(qc, row.monthly_report_id)
+      return qc.invalidateQueries({
         queryKey: PROGRAM_YEARLY_KEY(vars.kelompok_id, year),
       })
-      qc.invalidateQueries({ queryKey: ['lupg', 'monthly-reports'] })
-      invalidateMonthlyReport(qc, _row.monthly_report_id)
     },
   })
 }

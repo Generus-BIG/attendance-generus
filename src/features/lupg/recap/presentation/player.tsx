@@ -9,6 +9,7 @@ import {
 import {
   ChevronLeft,
   ChevronRight,
+  EyeOff,
   Loader2,
   Maximize2,
   SlidersHorizontal,
@@ -35,15 +36,21 @@ import {
   isNavigationExcluded,
 } from './navigation'
 import './navigation.css'
-import { PptxExportControl, type PptxExportHandler } from './pptx-export-control'
+import {
+  PptxExportControl,
+  type PptxExportHandler,
+} from './pptx-export-control'
+import { SlideManager, SlideVisibilityButton } from './slide-manager'
 import { type Slide } from './slides'
 import { usePresPalette } from './use-pres-palette'
+import { type PrivateDeck } from './use-private-deck'
 
 interface PresentationPlayerProps {
   monthKey: string
   slides: Slide[]
   isLoading: boolean
   onExit?: () => void
+  deck?: PrivateDeck
   onExport?: PptxExportHandler
 }
 
@@ -258,12 +265,14 @@ function PresentationPlayerInner({
   slides,
   onExit,
   onExport,
+  deck,
 }: PresentationPlayerProps) {
   const p = usePresPalette()
   const reduceMotion = useReducedMotion()
   const containerRef = useRef<HTMLDivElement>(null)
   const parentRef = useRef<HTMLDivElement>(null)
   const thumbnailListRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLDivElement>(null)
   const touchRef = useRef<{
     pointerId: number
     x: number
@@ -273,7 +282,10 @@ function PresentationPlayerInner({
   } | null>(null)
   const navigationPendingRef = useRef(false)
   const [scale, setScale] = useState(1)
-  const [slideIndex, setSlideIndex] = useState(0)
+  const [position, setPosition] = useState<{ slide?: Slide; index: number }>({
+    index: 0,
+  })
+  const [skipped, setSkipped] = useState<Slide>()
   const [direction, setDirection] = useState(1)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [showThumbnails, setShowThumbnails] = useState(false)
@@ -302,33 +314,54 @@ function PresentationPlayerInner({
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
 
-  const clampedIndex = Math.min(slideIndex, Math.max(slides.length - 1, 0))
+  const anchorPhotoId = position.slide?.photos?.[0]?.id
+  const positionIndex = slides.findIndex(
+    (slide) =>
+      slide.key === position.slide?.key ||
+      (anchorPhotoId &&
+        slide.photos?.some((photo) => photo.id === anchorPhotoId))
+  )
+  const clampedIndex =
+    positionIndex >= 0
+      ? positionIndex
+      : Math.min(position.index, Math.max(slides.length - 1, 0))
   const currentSlide = slides[clampedIndex]
-
-  const handleNext = useCallback(() => {
-    if (navigationPendingRef.current || clampedIndex >= slides.length - 1)
-      return
-    navigationPendingRef.current = true
-    setDirection(1)
-    setSlideIndex(clampedIndex + 1)
-  }, [clampedIndex, slides.length])
-
-  const handlePrev = useCallback(() => {
-    if (navigationPendingRef.current || clampedIndex <= 0) return
-    navigationPendingRef.current = true
-    setDirection(-1)
-    setSlideIndex(clampedIndex - 1)
-  }, [clampedIndex])
 
   const selectSlide = useCallback(
     (index: number) => {
-      if (navigationPendingRef.current || index === slideIndex) return
+      if (
+        navigationPendingRef.current ||
+        !slides[index] ||
+        index === clampedIndex
+      )
+        return
       navigationPendingRef.current = true
-      setDirection(index > slideIndex ? 1 : -1)
-      setSlideIndex(index)
+      setDirection(index > clampedIndex ? 1 : -1)
+      setPosition({ slide: slides[index], index })
     },
-    [slideIndex]
+    [clampedIndex, slides]
   )
+  const handleNext = useCallback(
+    () => selectSlide(clampedIndex + 1),
+    [clampedIndex, selectSlide]
+  )
+  const handlePrev = useCallback(
+    () => selectSlide(clampedIndex - 1),
+    [clampedIndex, selectSlide]
+  )
+
+  const toggleSlide = (slide: Slide, visible: boolean) => {
+    if (!deck || (!visible && slides.length === 1)) return
+    if (currentSlide?.key === slide.key && !visible) {
+      const next = slides[clampedIndex + 1] ?? slides[clampedIndex - 1]
+      setDirection(slides[clampedIndex + 1] ? 1 : -1)
+      setPosition({ slide: next, index: clampedIndex })
+    } else {
+      setPosition({ slide: currentSlide, index: clampedIndex })
+    }
+    setSkipped(visible ? undefined : slide)
+    deck.setVisible(slide, visible)
+  }
 
   const isMustinSlide = currentSlide?.key.startsWith('mustin-') ?? false
 
@@ -420,7 +453,24 @@ function PresentationPlayerInner({
             </span>
           </div>
           <div className='flex items-center gap-1 sm:gap-2'>
-            {onExport && <PptxExportControl onExport={onExport} compact />}
+            {deck && (
+              <SlideManager
+                deck={deck}
+                onToggle={toggleSlide}
+                onJump={(slide) =>
+                  selectSlide(
+                    slides.findIndex((entry) => entry.key === slide.key)
+                  )
+                }
+              />
+            )}
+            {onExport && (
+              <PptxExportControl
+                onExport={onExport}
+                allowFullDeck={deck?.hasHidden}
+                compact
+              />
+            )}
             <Popover>
               <PopoverTrigger asChild>
                 <Button
@@ -480,6 +530,7 @@ function PresentationPlayerInner({
               containerType: 'size',
               background: p.bg,
             }}
+            ref={canvasRef}
             className='presentation-canvas relative flex items-center justify-center overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
             data-presentation-canvas
             role='region'
@@ -594,7 +645,7 @@ function PresentationPlayerInner({
                 </div>
               ) : (
                 <m.div
-                  key={clampedIndex}
+                  key={currentSlide.key}
                   custom={direction}
                   variants={{
                     enter: (slideDirection: number) => ({
@@ -651,55 +702,82 @@ function PresentationPlayerInner({
         <div className='border-t bg-background px-3 pt-3 sm:px-6'>
           <ScrollArea orientation='horizontal' className='w-full'>
             <div ref={thumbnailListRef} className='flex w-max gap-2 pb-3'>
-              {slides.map((slide, index) => {
+              {(deck?.catalog ?? slides).map((slide) => {
+                const index = slides.findIndex(
+                  (entry) => entry.key === slide.key
+                )
                 const active = index === clampedIndex
+                const visible = index >= 0
                 return (
-                  <button
-                    key={slide.key}
-                    data-slide-index={index}
-                    type='button'
-                    onClick={() => selectSlide(index)}
-                    aria-label={`Go to slide ${index + 1}: ${slide.title}`}
-                    aria-current={active ? 'true' : undefined}
-                    className={cn(
-                      'w-36 shrink-0 overflow-hidden rounded-md border-2 bg-muted text-left transition-[border-color,box-shadow] duration-150 outline-none',
-                      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                      active
-                        ? 'border-primary shadow-[0_0_0_2px_color-mix(in_oklab,var(--primary)_20%,transparent)]'
-                        : 'border-transparent hover:border-border'
-                    )}
-                  >
-                    <div className='relative aspect-video overflow-hidden bg-background'>
-                      <div
-                        className='pointer-events-none absolute top-0 left-0 h-180 w-320 origin-top-left scale-[0.1125]'
-                        aria-hidden='true'
-                        inert
-                        style={{ containerType: 'size' }}
-                      >
-                        {showThumbnails && (
-                          <Suspense fallback={null}>{slide.render()}</Suspense>
-                        )}
-                      </div>
-                    </div>
-                    <span
+                  <div key={slide.key} className='relative w-36 shrink-0'>
+                    <button
+                      disabled={!visible}
+                      data-slide-index={index}
+                      type='button'
+                      onClick={() => selectSlide(index)}
+                      aria-label={
+                        visible
+                          ? `Go to slide ${index + 1}: ${slide.title}`
+                          : `${slide.title} · Disembunyikan`
+                      }
+                      aria-current={active ? 'true' : undefined}
                       className={cn(
-                        'flex items-center gap-1.5 truncate px-2 py-1.5 text-[11px] font-medium',
-                        active ? 'text-foreground' : 'text-muted-foreground'
+                        'w-36 shrink-0 overflow-hidden rounded-md border-2 bg-muted text-left transition-[border-color,box-shadow] duration-150 outline-none disabled:opacity-60',
+                        'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                        active
+                          ? 'border-primary shadow-[0_0_0_2px_color-mix(in_oklab,var(--primary)_20%,transparent)]'
+                          : 'border-transparent hover:border-border'
                       )}
                     >
+                      <div className='relative aspect-video overflow-hidden bg-background'>
+                        <div
+                          className='pointer-events-none absolute top-0 left-0 h-180 w-320 origin-top-left scale-[0.1125]'
+                          aria-hidden='true'
+                          inert
+                          style={{ containerType: 'size' }}
+                        >
+                          {showThumbnails && (
+                            <Suspense fallback={null}>
+                              {slide.render()}
+                            </Suspense>
+                          )}
+                        </div>
+                        {!visible && (
+                          <span className='absolute start-1 bottom-1 rounded bg-background px-1.5 py-0.5 text-[10px] font-medium text-foreground'>
+                            Disembunyikan
+                          </span>
+                        )}
+                      </div>
                       <span
                         className={cn(
-                          'grid size-5 shrink-0 place-items-center rounded-sm text-[10px] tabular-nums',
-                          active
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-muted-foreground/10 text-muted-foreground'
+                          'flex items-center gap-1.5 truncate px-2 py-1.5 text-[11px] font-medium',
+                          active ? 'text-foreground' : 'text-muted-foreground'
                         )}
                       >
-                        {index + 1}
+                        <span
+                          className={cn(
+                            'grid size-5 shrink-0 place-items-center rounded-sm text-[10px] tabular-nums',
+                            active
+                              ? 'bg-primary text-primary-foreground'
+                              : 'bg-muted-foreground/10 text-muted-foreground'
+                          )}
+                        >
+                          {visible ? index + 1 : '–'}
+                        </span>
+                        <span className='truncate'>{slide.title}</span>
                       </span>
-                      <span className='truncate'>{slide.title}</span>
-                    </span>
-                  </button>
+                    </button>
+                    {deck && (
+                      <div className='absolute end-1 top-1 rounded bg-background/95'>
+                        <SlideVisibilityButton
+                          slide={slide}
+                          visible={visible}
+                          disabled={visible && slides.length === 1}
+                          onToggle={() => toggleSlide(slide, !visible)}
+                        />
+                      </div>
+                    )}
+                  </div>
                 )
               })}
             </div>
@@ -712,6 +790,54 @@ function PresentationPlayerInner({
           className='h-1 bg-primary transition-[width] duration-200 motion-reduce:duration-0'
           style={{ width: `${progress}%` }}
         />
+        {deck && (isFullscreen || skipped) && (
+          <div className='flex flex-wrap items-center justify-center gap-2 py-1'>
+            {isFullscreen && (
+              <>
+                <SlideManager
+                  deck={deck}
+                  onToggle={toggleSlide}
+                  onJump={(slide) =>
+                    selectSlide(
+                      slides.findIndex((entry) => entry.key === slide.key)
+                    )
+                  }
+                />
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  disabled={!currentSlide || slides.length === 1}
+                  onClick={() => {
+                    toggleSlide(currentSlide, false)
+                    canvasRef.current?.focus({ preventScroll: true })
+                  }}
+                >
+                  <EyeOff />
+                  Lewati slide ini
+                </Button>
+              </>
+            )}
+            {skipped && (
+              <>
+                <span role='status' className='text-xs'>
+                  {skipped.title} disembunyikan
+                </span>
+                <Button
+                  variant='outline'
+                  size='sm'
+                  onClick={() => {
+                    deck.setVisible(skipped, true)
+                    setPosition({ slide: skipped, index: clampedIndex })
+                    setSkipped(undefined)
+                    canvasRef.current?.focus({ preventScroll: true })
+                  }}
+                >
+                  Urungkan
+                </Button>
+              </>
+            )}
+          </div>
+        )}
         <div className='flex min-h-14 items-center justify-between gap-3 px-3 py-1.5 text-xs text-muted-foreground sm:min-h-0 sm:px-6 sm:py-2'>
           <Button
             variant='ghost'

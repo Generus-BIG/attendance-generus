@@ -390,3 +390,8 @@ Single-context layout: root `CONTEXT.md` and `docs/adr/`. See `docs/agents/domai
 - Main slides and inert thumbnails use the same 1280 × 720 size container before scaling. Do not introduce global SVG IDs shared across thumbnail/main renders.
 - `PresentationPlayer` offers fullscreen-only mouse navigation by canvas half (left previous, right next) with static native SVG cursors, plus horizontal touch swipes in both modes. Tables, cards, text, images, captions, and ordinary scroll areas remain eligible. `navigation.ts` excludes native controls, editable content, interactive ARIA widgets, Radix popovers, Recharts, and `data-presentation-no-navigation`. Letterbox clicks and touch taps do not navigate; accessible footer buttons work at every viewport size and in fullscreen. Keep the Mustin Space shortcut and ignore presentation shortcuts while editing or using settings.
 - Browser regression check: open `/src/features/lupg/recap/presentation/navigation.browser-test.html` through the Vite dev server.
+
+### Presentation slide selection
+
+- `usePrivateDeck` remembers hidden logical slide keys per signed-in user, report month, and Desa/kelompok on the device. Documentation uses individual `photo:<id>` keys before pagination. Playback and PPTX apply the same selection before slide numbering, capture variants, or table pagination.
+- `lupg_presentation_shares.selected_slide_keys` is the published allowlist. SQL NULL preserves the legacy full deck. Editing a private selection never updates a published link until the publisher explicitly applies it. The token RPC projects permitted data before the Edge Function signs photo URLs. Keep the full-source RPC inaccessible to browser roles. New slide kinds that need public data must update this projection.

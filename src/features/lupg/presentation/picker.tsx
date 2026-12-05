@@ -23,7 +23,8 @@ import { ThemeSwitch } from '@/components/theme-switch'
 import { KelompokSelector } from '../components/kelompok-selector'
 import { MonthPicker } from '../components/month-picker'
 import { PptxExportControl } from '../recap/presentation/pptx-export-control'
-import { loadPrivatePresentationData } from '../recap/presentation/private-presentation-data'
+import { SlideManager } from '../recap/presentation/slide-manager'
+import { usePrivateDeck } from '../recap/presentation/use-private-deck'
 import { isReportMonthAvailable, reportMonthKey } from '../utils/month-utils'
 import { PresentationShareCard } from './presentation-share-card'
 
@@ -82,6 +83,7 @@ export function PresentationPicker({
   const kelompokReady = !kelompokLoading && !kelompokError
   const sharingEnabled =
     kelompokReady && (!isTeamManager || Boolean(tmKelompokId))
+  const deck = usePrivateDeck(monthKey, effectiveKelompokId, sharingEnabled)
   const launch = () => {
     navigate({
       to: '/admin/lupg/recap/present',
@@ -177,6 +179,19 @@ export function PresentationPicker({
                   Kelompok Anda belum dapat ditentukan. Hubungi administrator.
                 </p>
               )}
+              <div className='flex flex-wrap items-center gap-2'>
+                <SlideManager deck={deck} />
+                {deck.query.isLoading && (
+                  <span role='status' className='text-sm'>
+                    Memuat daftar slide…
+                  </span>
+                )}
+                {deck.query.isError && (
+                  <Button variant='link' onClick={() => deck.query.refetch()}>
+                    Muat ulang daftar slide
+                  </Button>
+                )}
+              </div>
               <Button
                 onClick={launch}
                 disabled={!sharingEnabled}
@@ -187,15 +202,14 @@ export function PresentationPicker({
                 Mulai Presentasi
               </Button>
               <PptxExportControl
-                disabled={!sharingEnabled}
-                onExport={async (palette, onProgress) => {
+                allowFullDeck={deck.hasHidden}
+                disabled={!sharingEnabled || !deck.selectedData}
+                onExport={async (palette, onProgress, fullDeck) => {
                   if (!sharingEnabled || (isTeamManager && !tmKelompokId)) {
                     throw new Error('Kelompok Anda belum dapat ditentukan.')
                   }
-                  const data = await loadPrivatePresentationData({
-                    monthKey,
-                    kelompokId: effectiveKelompokId,
-                  })
+                  const data = fullDeck ? deck.query.data : deck.selectedData
+                  if (!data) throw new Error('Daftar slide belum tersedia.')
                   const { exportPresentationPptx } =
                     await import('../recap/presentation/pptx/export-presentation-pptx')
                   return exportPresentationPptx(data, { palette, onProgress })
@@ -205,6 +219,8 @@ export function PresentationPicker({
           </Card>
 
           <PresentationShareCard
+            key={JSON.stringify([monthKey, effectiveKelompokId])}
+            deck={deck}
             monthKey={monthKey}
             kelompokId={effectiveKelompokId}
             scopeLabel={scopeLabel}

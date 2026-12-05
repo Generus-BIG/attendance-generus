@@ -60,7 +60,7 @@ export function TileFullTrend({ lines, desaTrend, monthKeys }: Props) {
     : []
 
   return (
-    <section className='flex h-full flex-col rounded-xl border bg-card p-4 text-card-foreground sm:p-5'>
+    <section className='analytics-trend flex h-full flex-col rounded-xl border bg-card p-4 text-card-foreground sm:p-5'>
       <div className='flex flex-wrap items-start justify-between gap-3'>
         <div>
           <h3 className='text-sm font-semibold'>Trend 12 Bulan</h3>

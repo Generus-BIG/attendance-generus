@@ -1,4 +1,8 @@
-import { type ProgramReportRow } from '../../types'
+import {
+  getTurbaProgressByMonth,
+  TURBA_GPN,
+} from '../../programs/utils/turba-progress'
+import { type ProgramDefinitionRow, type ProgramReportRow } from '../../types'
 
 export type ProgramSummary = {
   currentPct: number | null
@@ -8,11 +12,29 @@ export type ProgramSummary = {
 }
 
 export function programSummary(params: {
+  program: Pick<ProgramDefinitionRow, 'code' | 'reporting_style'>
   currentMonthKey: string
   reportByMonthKey: Map<string, { id: string }>
   programRowByReportId: Map<string, ProgramReportRow>
 }): ProgramSummary {
-  const { currentMonthKey, reportByMonthKey, programRowByReportId } = params
+  const { program, currentMonthKey, reportByMonthKey, programRowByReportId } =
+    params
+  const prevMonthKey = shiftMonthKey(currentMonthKey, -1)
+
+  if (program.code === TURBA_GPN && program.reporting_style !== 'quarterly') {
+    const progress = getTurbaProgressByMonth(
+      Number(currentMonthKey.slice(0, 4)),
+      reportByMonthKey,
+      programRowByReportId
+    )
+    const current = progress.get(currentMonthKey)
+    return {
+      currentPct: current?.percentage ?? null,
+      prevPct: progress.get(prevMonthKey)?.percentage ?? null,
+      countCurrent: current?.capaian ?? null,
+      denomCurrent: current?.sensus ?? null,
+    }
+  }
 
   const monthToPct = (
     mk: string
@@ -31,7 +53,6 @@ export function programSummary(params: {
     return { pct: Math.round((count / denom) * 100), count, denom }
   }
 
-  const prevMonthKey = shiftMonthKey(currentMonthKey, -1)
   const current = monthToPct(currentMonthKey)
   const prev = monthToPct(prevMonthKey)
 

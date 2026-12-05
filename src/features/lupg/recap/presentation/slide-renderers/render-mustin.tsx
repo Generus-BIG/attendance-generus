@@ -344,7 +344,9 @@ export function renderMustinSlide(args: SlideArgs): Slide {
 
   return {
     key: `mustin-${kelompok.id}`,
-    title: 'Resume Mustin',
+    title: isSingleKelompok
+      ? 'Resume Mustin'
+      : `Resume Mustin · ${kelompok.value}`,
     render: () => (
       <SlideFrame
         slideKey={`mustin-${kelompok.id}`}

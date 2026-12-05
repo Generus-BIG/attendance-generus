@@ -47,6 +47,7 @@ import { renderStatusSlide } from './slide-renderers/render-status'
 export interface Slide {
   key: string
   title: string
+  photos?: ActivityPhotoWithUrl[]
   render: () => ReactNode
 }
 
@@ -61,6 +62,10 @@ export type PresentationMonthlyReport = MonthlyReportRow & {
 }
 
 export interface PresentationData {
+  selectedSlideKeys?: string[] | null
+  monitoringTotals?: Record<string, number>
+  metricsAvailable?: boolean
+  metricSeries?: Record<string, Record<string, number>>
   monthKey: string
   kelompokList: Kelompok[]
   reports: PresentationMonthlyReport[]
@@ -158,8 +163,13 @@ export function buildSlides(
   })()
 
   const orderedPrograms = orderPrograms(programs)
-  const hasMetrics = metrics.length > 0
-  const activityPhotos = data.activityPhotos ?? []
+  const hasMetrics = data.metricsAvailable ?? metrics.length > 0
+  const selected = data.selectedSlideKeys
+    ? new Set(data.selectedSlideKeys)
+    : null
+  const activityPhotos = (data.activityPhotos ?? []).filter(
+    (photo) => !selected || selected.has(`photo:${photo.id}`)
+  )
 
   // Two-pass build so SlideFrame footer can show "N / T".
   // Pass 1: collect descriptors.
@@ -224,15 +234,29 @@ export function buildSlides(
   }
   descriptors.push({ kind: 'closing' })
 
+  const included = descriptors.filter((d) => {
+    if (!selected || d.kind === 'dokumentasi') return true
+    switch (d.kind) {
+      case 'program':
+        return selected.has(`program-${d.program.code}`)
+      case 'mustin':
+        return selected.has(`mustin-${d.kelompok.id}`)
+      case 'character-target-recap':
+        return selected.has(`character-target-recap-${d.level}`)
+      case 'metrics-compare':
+        return selected.has(`metrics-compare-${d.codes.join('-')}`)
+      default:
+        return selected.has(d.kind)
+    }
+  })
   const totalSlides =
-    descriptors.length +
+    included.length +
     (activityPhotos.length ? Math.ceil(activityPhotos.length / 2) - 1 : 0)
 
   // Pass 2: materialize.
   const slides: Slide[] = []
 
-  for (let i = 0; i < descriptors.length; i++) {
-    const d = descriptors[i]
+  for (const d of included) {
     // Documentation may expand into multiple slides, so use the materialized
     // count rather than descriptor position for continuous footer numbering.
     const slideNumber = slides.length + 1
@@ -290,6 +314,7 @@ export function buildSlides(
             metrics,
             reports,
             metricReports,
+            metricSeries: data.metricSeries,
             yearlyMonthlyReports: yearlyMetricMonthlyReports,
             yearlyMetricReports,
             slideNumber,
@@ -310,6 +335,7 @@ export function buildSlides(
             monthsBack: d.monthsBack,
             titleSuffix: d.titleSuffix,
             metrics,
+            metricSeries: data.metricSeries,
             yearlyMonthlyReports: yearlyMetricMonthlyReports,
             yearlyMetricReports,
             slideNumber,
@@ -327,6 +353,7 @@ export function buildSlides(
             isSingleKelompok,
             kelompokFilter,
             metrics,
+            metricSeries: data.metricSeries,
             yearlyMonthlyReports: yearlyMetricMonthlyReports,
             yearlyMetricReports,
             slideNumber,
@@ -417,6 +444,7 @@ export function buildSlides(
             reports,
             activities: characterActivities,
             characterReports,
+            monitoringTotals: data.monitoringTotals,
             masterSensus: monitoringMasterSensus,
             derivedSensus: monitoringDerivedSensus,
             level: d.level,
@@ -461,13 +489,30 @@ export function buildSlides(
   }
 
   if (!options?.capture) return slides
-  const dualViews = new Set(isSingleKelompok ? [] : [
-    'sensus',
-    ...orderedPrograms.filter(p => p.reporting_style === 'quarterly' && p.code !== 'NIKAH_JM').map(p => `program-${p.code}`),
-  ])
-  return slides.flatMap(slide => (dualViews.has(slide.key) ? ['data', 'analysis'] as const : ['data'] as const).map(view => ({
-    ...slide,
-    key: dualViews.has(slide.key) ? `${slide.key}-${view}` : slide.key,
-    render: () => <CaptureContext.Provider value={{ view }}>{slide.render()}</CaptureContext.Provider>,
-  })))
+  const dualViews = new Set(
+    isSingleKelompok
+      ? []
+      : [
+          'sensus',
+          ...orderedPrograms
+            .filter(
+              (p) => p.reporting_style === 'quarterly' && p.code !== 'NIKAH_JM'
+            )
+            .map((p) => `program-${p.code}`),
+        ]
+  )
+  return slides.flatMap((slide) =>
+    (dualViews.has(slide.key)
+      ? (['data', 'analysis'] as const)
+      : (['data'] as const)
+    ).map((view) => ({
+      ...slide,
+      key: dualViews.has(slide.key) ? `${slide.key}-${view}` : slide.key,
+      render: () => (
+        <CaptureContext.Provider value={{ view }}>
+          {slide.render()}
+        </CaptureContext.Provider>
+      ),
+    }))
+  )
 }

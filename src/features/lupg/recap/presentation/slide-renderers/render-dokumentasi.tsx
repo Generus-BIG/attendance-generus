@@ -122,7 +122,8 @@ export function renderDokumentasiSlides(args: DokumentasiSlideArgs): Slide[] {
   }
 
   return chunks.map((chunk, chunkIdx) => ({
-    key: `dokumentasi-${chunkIdx}`,
+    key: `dokumentasi-${chunk.map((photo) => photo.id).join('-')}`,
+    photos: chunk,
     title: `Dokumentasi${chunks.length > 1 ? ` (${chunkIdx + 1}/${chunks.length})` : ''}`,
     render: () => (
       <SlideFrame
