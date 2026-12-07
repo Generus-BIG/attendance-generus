@@ -7,7 +7,17 @@ import { defineConfig } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig(
-  { ignores: ['dist', 'src/components/ui', '.claude/worktrees'] },
+  {
+    ignores: [
+      'dist',
+      'dist-ssr',
+      '.mastra',
+      '.tanstack',
+      '.vercel',
+      'src/components/ui',
+      '.claude/worktrees',
+    ],
+  },
   {
     extends: [
       js.configs.recommended,

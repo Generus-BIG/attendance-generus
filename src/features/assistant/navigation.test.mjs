@@ -1,14 +1,10 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 test('assistant navigation exposes both routes to admins only', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    resolve: { alias: { '@': new URL('../../', import.meta.url).pathname } },
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { ROUTE_ACCESS, ROLES } = await vite.ssrLoadModule('/src/lib/rbac.ts')

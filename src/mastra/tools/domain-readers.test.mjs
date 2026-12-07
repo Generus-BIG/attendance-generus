@@ -1,15 +1,12 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../scripts/vite-test-server.mjs'
 import { RequestContext } from '@mastra/core/request-context'
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 
 let vite
 before(async () => {
-  vite = await createServer({
+  vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
 })
 after(async () => vite?.close())

@@ -1,13 +1,9 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 test('target item reads exclude blank details', async (t) => {
-  const vite = await createServer({
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const { supabase } = await vite.ssrLoadModule('/src/lib/supabase.ts')
     const { listActiveCharacterTargetItemsForMonth } = await vite.ssrLoadModule(
@@ -49,11 +45,7 @@ test('target item reads exclude blank details', async (t) => {
 })
 
 test('single target report payload preserves omitted fields', async (t) => {
-  const vite = await createServer({
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const { supabase } = await vite.ssrLoadModule('/src/lib/supabase.ts')
     const { upsertCharacterTargetReport } = await vite.ssrLoadModule(

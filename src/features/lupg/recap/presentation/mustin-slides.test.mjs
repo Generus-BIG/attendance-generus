@@ -1,4 +1,4 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -42,10 +42,7 @@ test('Resume Mustin renders compact household attendance metadata', () => {
 })
 
 test('Resume Mustin creates one slide for every selected kelompok', async () => {
-  const vite = await createServer({
-    appType: 'custom',
-    server: { middlewareMode: true },
-  })
+  const vite = await createViteTestServer()
 
   try {
     const { buildSlides } = await vite.ssrLoadModule(

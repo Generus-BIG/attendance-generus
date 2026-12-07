@@ -1,4 +1,4 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../../../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -14,7 +14,6 @@ test('capture charts start with positive dimensions without changing responsive 
   for (const file of [
     'charts/generus-piket-aggregate-bars.tsx',
     'charts/paired-month-bars.tsx',
-    'charts/sarpras-donut.tsx',
     'charts/sarpras-stacked-bar.tsx',
     'charts/sensus-pie.tsx',
     'charts/sensus-stacked-bar.tsx',
@@ -28,10 +27,7 @@ test('capture charts start with positive dimensions without changing responsive 
 })
 
 test('capture expands only toggle views, preserving web slide order', async () => {
-  const vite = await createServer({
-    server: { middlewareMode: true, hmr: false },
-    optimizeDeps: { noDiscovery: true },
-  })
+  const vite = await createViteTestServer()
   try {
     const { buildSlides } = await vite.ssrLoadModule(
       '/src/features/lupg/recap/presentation/slides.tsx'

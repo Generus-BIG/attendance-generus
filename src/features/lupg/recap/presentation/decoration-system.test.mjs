@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
@@ -119,17 +118,18 @@ test('surface renders soft, visible bubbles without forbidden motifs', async () 
   )
 })
 
-test('cover stays byte-for-byte frozen', async () => {
+const designHash = (source) =>
+  createHash('sha256').update(source.replace(/\r\n/g, '\n')).digest('hex')
+
+test('cover design stays frozen across checkout line endings', async () => {
   const cover = await readFile(
     new URL('./components/cover.tsx', import.meta.url),
     'utf8'
   )
-  const head = execFileSync(
-    'git',
-    ['show', 'HEAD:src/features/lupg/recap/presentation/components/cover.tsx'],
-    { encoding: 'utf8' }
+  assert.equal(
+    designHash(cover),
+    'ae04150aaa9507f759432ac0e90f73b36788d0843a7cf21fa06e41f148081cde'
   )
-  assert.equal(cover.trim(), head.trim())
   assert.match(cover, /rounded-full/)
   assert.match(cover, /grid-cols-6/)
   assert.doesNotMatch(
@@ -138,12 +138,13 @@ test('cover stays byte-for-byte frozen', async () => {
   )
 })
 
-test('closing stays byte-for-byte frozen and outside adaptive metadata', async () => {
+test('closing design stays frozen across checkout line endings', async () => {
   const closing = await readFile(
-    new URL('./components/closing.tsx', import.meta.url)
+    new URL('./components/closing.tsx', import.meta.url),
+    'utf8'
   )
   assert.equal(
-    createHash('sha256').update(closing).digest('hex'),
+    designHash(closing),
     '7c5efaf9b6f64af1c1ef2591806f60ac8927a78d700432e5a03069ed950f8c05'
   )
 })

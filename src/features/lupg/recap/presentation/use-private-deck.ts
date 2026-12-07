@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import { loadPrivatePresentationData } from './private-presentation-data'
 import { buildPrivateDeck, slideKeys } from './selection'
 import { type Slide } from './slides'
+import { usePresentationUpdates } from './use-presentation-updates'
 
 const sessionChoices = new Map<string, string>()
 const changeEvent = 'lupg:slide-selection'
@@ -43,7 +44,7 @@ function decodeChoices(raw: string): Set<string> {
 export function usePrivateDeck(
   monthKey: string,
   kelompokId?: string,
-  enabled = true
+  { enabled = true, live = false }: { enabled?: boolean; live?: boolean } = {}
 ) {
   const userId = useAuthStore((state) => state.auth.user?.id)
   const storageKey = JSON.stringify([
@@ -57,11 +58,27 @@ export function usePrivateDeck(
     () => readChoices(storageKey),
     () => '[]'
   )
+  const queryKey = [
+    'lupg',
+    'private-presentation',
+    userId,
+    monthKey,
+    kelompokId,
+  ]
   const query = useQuery({
-    queryKey: ['lupg', 'private-presentation', userId, monthKey, kelompokId],
+    queryKey,
     queryFn: () => loadPrivatePresentationData({ monthKey, kelompokId }),
     enabled: enabled && Boolean(userId),
+    refetchInterval: live ? 60_000 : false,
+    ...(live && { refetchOnWindowFocus: true }),
   })
+  usePresentationUpdates(
+    enabled && live && userId
+      ? `lupg-presentation:internal:${kelompokId ?? 'desa'}`
+      : undefined,
+    queryKey,
+    Number(monthKey.slice(0, 4))
+  )
   const data = query.data
   const deck = useMemo(
     () => buildPrivateDeck(data, decodeChoices(raw)),
@@ -91,7 +108,7 @@ export function usePrivateDeck(
     },
     [storageKey, userId, deck]
   )
-  return { ...deck, query, setVisible }
+  return { ...deck, query, setVisible, userId }
 }
 
 export type PrivateDeck = ReturnType<typeof usePrivateDeck>

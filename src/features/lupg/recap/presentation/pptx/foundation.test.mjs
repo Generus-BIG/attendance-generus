@@ -1,4 +1,4 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../../../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import test, { after, before } from 'node:test'
 
@@ -6,11 +6,8 @@ let vite
 let theme
 let assets
 before(async () => {
-  vite = await createServer({
+  vite = await createViteTestServer({
     configFile: false,
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, watch: null, hmr: false },
   })
   theme = await vite.ssrLoadModule(
     '/src/features/lupg/recap/presentation/pptx/pptx-theme.ts'

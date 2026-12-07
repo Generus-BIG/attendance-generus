@@ -9,6 +9,7 @@ import {
   buildSlides,
   type PresentationData,
 } from '../recap/presentation/slides'
+import { usePresentationUpdates } from '../recap/presentation/use-presentation-updates'
 import { formatMonthLabel } from '../utils/month-utils'
 
 interface PublicPresentationPageProps {
@@ -49,12 +50,20 @@ async function fetchPublicPresentation(
 }
 
 export function PublicPresentationPage({ token }: PublicPresentationPageProps) {
+  const queryKey = ['public-lupg-presentation', token]
   const query = useQuery({
-    queryKey: ['public-lupg-presentation', token],
+    queryKey,
     queryFn: () => fetchPublicPresentation(token),
+    refetchInterval: ({ state }) =>
+      state.data?.status === 'ok' ? 30_000 : false,
+    refetchOnWindowFocus: true,
     retry: false,
   })
   const payload = query.data?.status === 'ok' ? query.data : null
+  usePresentationUpdates(
+    payload ? `lupg-presentation:share:${token}` : undefined,
+    queryKey
+  )
   const slides = useMemo(
     () => (payload ? buildSlides(payload.data) : []),
     [payload]
@@ -84,7 +93,7 @@ export function PublicPresentationPage({ token }: PublicPresentationPageProps) {
     }
   }, [payload])
 
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <PublicPresentationState
         icon={<AlertCircle className='size-6 text-muted-foreground' />}
@@ -127,6 +136,7 @@ export function PublicPresentationPage({ token }: PublicPresentationPageProps) {
   return (
     <PresentationPlayer
       key={token}
+      positionKey={`lupg:presentation:position:share:${token}`}
       monthKey={payload?.share.monthKey ?? ''}
       slides={slides}
       isLoading={query.isLoading}

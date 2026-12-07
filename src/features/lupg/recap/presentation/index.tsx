@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 import { PresentationPlayer } from './player'
+import { privatePresentationPositionKey } from './position'
 import { usePrivateDeck } from './use-private-deck'
 
 interface Props {
@@ -32,11 +33,16 @@ function PresentationLoader({
   kelompokFilter,
   onExit,
 }: Props & { onExit: () => void }) {
-  const deck = usePrivateDeck(monthKey, kelompokFilter)
-  const { query, slides, selectedData } = deck
+  const deck = usePrivateDeck(monthKey, kelompokFilter, { live: true })
+  const { query, slides, selectedData, userId } = deck
   const data = query.data
+  const positionKey = privatePresentationPositionKey(
+    userId,
+    monthKey,
+    kelompokFilter
+  )
 
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <div
         className='fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-background p-6'
@@ -61,7 +67,8 @@ function PresentationLoader({
   return (
     <PresentationPlayer
       monthKey={monthKey}
-      key={JSON.stringify([monthKey, kelompokFilter])}
+      key={positionKey ?? JSON.stringify([monthKey, kelompokFilter])}
+      positionKey={positionKey}
       deck={deck}
       slides={slides}
       isLoading={query.isLoading}

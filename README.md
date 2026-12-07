@@ -10,7 +10,7 @@
 ![Build](https://img.shields.io/badge/Build-Passing-green)
 [![Deploy](https://img.shields.io/badge/Live-big--attendance.vercel.app-brightgreen)](https://generus-big.vercel.app/)
 
-Administration dashboard for managing attendance, participants, forms, and approvals for the MuMiBig organization. Built on React 19 with Supabase as the backend and a 4-tier RBAC system (Super Admin, Admin, Team Manager, Member).
+MuMiBig's dashboard for attendance, participant records, approvals, and LUPG monthly reporting. Built on React and Supabase.
 
 ## Features
 
@@ -42,17 +42,16 @@ Administration dashboard for managing attendance, participants, forms, and appro
 
 ### Prerequisites
 
-- Node.js 18+
-- pnpm
+- Node.js 22.13 or later
+- pnpm at the version in `package.json#packageManager`
 
 ### Setup
 
 ```bash
-git clone <repository-url>
-pnpm install
+pnpm install --frozen-lockfile
 ```
 
-Create `.env.local`:
+Copy `.env.example` to `.env.local` and fill in the Supabase project URL and publishable or legacy anon key.
 
 ```env
 VITE_SUPABASE_URL=your_supabase_url
@@ -63,9 +62,13 @@ VITE_SUPABASE_ANON_KEY=your_supabase_key
 pnpm dev
 ```
 
+`pnpm assistant:dev` runs the Dashboard Assistant alongside Vite. Set its server-only values from `.env.example` when working on the Assistant.
+
 ## Project Structure
 
 ```
+api/              # Vercel route handlers for public forms and the Assistant
+scripts/          # Shared test setup and bundle checks
 src/
   features/       # Feature modules (participants, attendance, forms, approvals, manage-role, dashboard)
   components/     # Shared UI (data-table, layout, shadcn primitives)
@@ -74,6 +77,11 @@ src/
   hooks/          # usePermissions, useDialogState, useTableUrlState
   stores/         # Zustand auth store (role, kelompok from app_metadata)
   context/        # React providers (theme, layout, sidebar, search)
+  mastra/         # Dashboard Assistant server code
+supabase/
+  functions/      # Supabase Edge Functions
+  migrations/     # Postgres schema and policy changes
+  tests/          # Database regressions
 ```
 
 ## RBAC Roles
@@ -83,18 +91,24 @@ src/
 | Super Admin  | Full access + user management              |
 | Admin        | Full data access, view-only on Manage Role |
 | Team Manager | CRUD scoped to own kelompok                |
+| MT           | PHQ and Intensif scoped to own kelompok    |
 | Member       | Read-only                                  |
 
 Roles stored in Supabase `app_metadata` (server-only, tamper-proof). Enforced at DB level via RLS policies and at UI level via `usePermissions` hook + `PermissionGate` component.
 
 ## Scripts
 
-| Command       | Description                              |
-| ------------- | ---------------------------------------- |
-| `pnpm dev`    | Start dev server                         |
-| `pnpm build`  | TypeScript check + Vite production build |
-| `pnpm lint`   | ESLint                                   |
-| `pnpm format` | Prettier auto-fix                        |
-| `pnpm knip`   | Find unused exports/dependencies         |
+| Command            | Description                                                              |
+| ------------------ | ------------------------------------------------------------------------ |
+| `pnpm dev`         | Start dev server                                                         |
+| `pnpm build`       | App and Edge Function type checks, then Vite production build            |
+| `pnpm lint`        | ESLint                                                                   |
+| `pnpm test`        | App, Vercel, and Edge Function regressions using local fixtures          |
+| `pnpm test:bundle` | Verify production chunk size, lazy features, and browser bundle contents |
+| `pnpm verify`      | Run lint, regressions, the production build, and bundle checks           |
+| `pnpm format`      | Prettier auto-fix                                                        |
+| `pnpm knip`        | Find unused exports/dependencies                                         |
+
+GitHub Actions runs `pnpm verify` on pull requests and pushes to `main`. SQL regressions live in [`supabase/tests/`](supabase/tests/) and browser harnesses live beside their features.
 
 Created by Royanrosyad

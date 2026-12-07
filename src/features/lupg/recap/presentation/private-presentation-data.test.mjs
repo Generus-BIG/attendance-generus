@@ -1,4 +1,4 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -64,11 +64,7 @@ const desaKeys = [
 ]
 
 test('web Desa and kelompok keys retain pre-extraction ordering and photo expansion', async () => {
-  const vite = await createServer({
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const { buildSlides } = await vite.ssrLoadModule(
       '/src/features/lupg/recap/presentation/slides.tsx'
@@ -97,11 +93,7 @@ test('web Desa and kelompok keys retain pre-extraction ordering and photo expans
 
 test('private loader preserves enrichment, query scope, ordering and error propagation', async (t) => {
   assert.ok(existsSync(loaderPath), 'shared private loader must exist')
-  const vite = await createServer({
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const { supabase } = await vite.ssrLoadModule('/src/lib/supabase.ts')
     const { loadPrivatePresentationData } = await vite.ssrLoadModule(

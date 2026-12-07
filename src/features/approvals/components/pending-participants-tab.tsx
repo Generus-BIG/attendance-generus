@@ -83,7 +83,6 @@ import { TableSkeleton } from '@/components/data-table/table-skeleton'
 import { PermissionGate } from '@/components/permission-gate'
 import { formatKategoriLabel } from '../approval-utils'
 import { approvalService } from '../services'
-import { useApprovals } from './approvals-provider'
 import { PendingReviewDrawer } from './pending-review-drawer'
 
 const checkDuplicate = (pendingName: string, activeList: Participant[]) => {
@@ -135,7 +134,6 @@ const checkDuplicate = (pendingName: string, activeList: Participant[]) => {
 }
 
 export function PendingParticipantsTab() {
-  const { setRefreshData } = useApprovals()
   const { can } = usePermissions()
   const [approveDialogOpen, setApproveDialogOpen] = useState(false)
   const selectedPending = useRef<PendingParticipant | null>(null)
@@ -179,12 +177,6 @@ export function PendingParticipantsTab() {
     () => (participantsQuery.data ?? []) as Participant[],
     [participantsQuery.data]
   )
-
-  useEffect(() => {
-    setRefreshData(() => () => {
-      void queryClient.invalidateQueries({ queryKey: ['approvals'] })
-    })
-  }, [queryClient, setRefreshData])
 
   useEffect(() => {
     if (pendingQuery.error || participantsQuery.error) {

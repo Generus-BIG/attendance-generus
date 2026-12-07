@@ -5,6 +5,7 @@ import { Link, useSearch, useNavigate } from '@tanstack/react-router'
 import { id as idLocale } from 'date-fns/locale'
 import { FileDown, Inbox, Loader2, Presentation } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from 'recharts'
+import { useAuthStore } from '@/stores/auth-store'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -82,6 +83,10 @@ import {
   type ProgramCompositeCardData,
 } from './components/program-composite-card'
 import { type HeatmapRow } from './components/program-heatmap-table'
+import {
+  privatePresentationPositionKey,
+  writeSlidePosition,
+} from './presentation/position'
 
 // ---------- Batch fetchers (one query per section across all reports) ----------
 
@@ -565,7 +570,18 @@ export function RekapDesa() {
               aria-hidden='true'
               className='hidden h-6 w-px bg-border sm:inline-block'
             />
-            <Link to='/admin/lupg/recap/present' search={{ month: monthKey }}>
+            <Link
+              to='/admin/lupg/recap/present'
+              search={{ month: monthKey }}
+              onClick={() =>
+                writeSlidePosition(
+                  privatePresentationPositionKey(
+                    useAuthStore.getState().auth.user?.id,
+                    monthKey
+                  )
+                )
+              }
+            >
               <Button variant='outline' size='sm'>
                 <Presentation className='mr-2 h-4 w-4' />
                 Presentation
@@ -751,9 +767,11 @@ function StatusGridCard({
                 const editorName =
                   rawEditor && !/admin/i.test(rawEditor) ? rawEditor : null
                 const submittedByLabel = (
-                  r as (MonthlyReportRow & {
-                    submitted_by_label?: string | null
-                  }) | undefined
+                  r as
+                    | (MonthlyReportRow & {
+                        submitted_by_label?: string | null
+                      })
+                    | undefined
                 )?.submitted_by_label
                 return (
                   <TableRow key={k.id}>

@@ -1,13 +1,9 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 test('report programs retain inactive GMSU and exclude other inactive definitions', async () => {
-  const vite = await createServer({
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const { selectReportPrograms } = await vite.ssrLoadModule(
       '/src/features/lupg/monthly-reports/sections/program-tracker-section.tsx'
@@ -30,11 +26,7 @@ test('report programs retain inactive GMSU and exclude other inactive definition
 })
 
 test('monthly Turba accumulates saved counts against the latest Sensus within the year', async () => {
-  const vite = await createServer({
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const { programSummary } = await vite.ssrLoadModule(
       '/src/features/lupg/monthly-reports/utils/program-summary.ts'

@@ -1,13 +1,9 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 test('regional material rows inherit merged labels and keep Ayat/Hal ranges', async () => {
-  const vite = await createServer({
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const { deterministicParse } = await vite.ssrLoadModule(
       '/src/features/lupg/utils/character-target-import.ts'

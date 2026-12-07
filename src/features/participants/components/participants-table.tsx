@@ -25,7 +25,13 @@ import {
 import { DataTablePagination, DataTableToolbar } from '@/components/data-table'
 import { TableSkeleton } from '@/components/data-table/table-skeleton'
 import { useParticipantsCRUD } from '../context/participants-context'
-import { kelompokOptions, kategoriOptions, statusOptions } from '../data/data'
+import {
+  ageGroupOptions,
+  genderOptions,
+  kelompokOptions,
+  kategoriOptions,
+  statusOptions,
+} from '../data/data'
 import { DataTableBulkActions } from './data-table-bulk-actions'
 import { participantsColumns as columns } from './participants-columns'
 
@@ -59,6 +65,8 @@ export function ParticipantsTable({ search, navigate }: DataTableProps) {
       { columnId: 'name', searchKey: 'name', type: 'string' },
       { columnId: 'kelompok', searchKey: 'kelompok', type: 'array' },
       { columnId: 'kategori', searchKey: 'kategori', type: 'array' },
+      { columnId: 'gender', searchKey: 'gender', type: 'array' },
+      { columnId: 'age', searchKey: 'ageGroup', type: 'array' },
       { columnId: 'status', searchKey: 'status', type: 'array' },
     ],
   })
@@ -102,6 +110,7 @@ export function ParticipantsTable({ search, navigate }: DataTableProps) {
         table={table}
         searchPlaceholder='Cari nama peserta...'
         searchKey='name'
+        wrapFilters
         filters={[
           // TM: hide kelompok filter (data is already scoped)
           ...(role !== 'team_manager'
@@ -123,6 +132,16 @@ export function ParticipantsTable({ search, navigate }: DataTableProps) {
               label: k.label,
               value: k.value,
             })),
+          },
+          {
+            columnId: 'gender',
+            title: 'Jenis Kelamin',
+            options: [...genderOptions],
+          },
+          {
+            columnId: 'age',
+            title: 'Kelompok Usia',
+            options: [...ageGroupOptions],
           },
           {
             columnId: 'status',
@@ -196,8 +215,14 @@ export function ParticipantsTable({ search, navigate }: DataTableProps) {
                     colSpan={columns.length}
                     className='h-24 text-center text-muted-foreground'
                   >
-                    Belum ada peserta. Klik <strong>Tambah Peserta</strong>{' '}
-                    untuk menambah satu.
+                    {columnFilters.length > 0 ? (
+                      'Tidak ada peserta yang cocok dengan filter.'
+                    ) : (
+                      <>
+                        Belum ada peserta. Klik <strong>Tambah Peserta</strong>{' '}
+                        untuk menambah satu.
+                      </>
+                    )}
                   </TableCell>
                 </TableRow>
               )}

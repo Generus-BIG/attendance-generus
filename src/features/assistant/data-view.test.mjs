@@ -1,4 +1,4 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -28,11 +28,8 @@ const fixture = {
 }
 
 test('Data View preserves valid evidence and falls back only for presentation errors', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { parseDataView, dataViewSchema } = await vite.ssrLoadModule(
@@ -86,11 +83,8 @@ test('Data View preserves valid evidence and falls back only for presentation er
 })
 
 test('Data View supports five bounded chart kinds and rejects misleading compositions', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { dataViewSchema, parseDataView } = await vite.ssrLoadModule(
@@ -173,13 +167,9 @@ test('Data View supports five bounded chart kinds and rejects misleading composi
 })
 
 test('Data View renders escaped accessible evidence and distinct fallback, empty and error states', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    resolve: { alias: { '@': new URL('../../', import.meta.url).pathname } },
     esbuild: { jsx: 'automatic' },
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { createElement } = await import('react')
@@ -237,13 +227,9 @@ test('Data View renders escaped accessible evidence and distinct fallback, empty
 })
 
 test('Data View mounts each trusted chart card with a visible table fallback', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    resolve: { alias: { '@': new URL('../../', import.meta.url).pathname } },
     esbuild: { jsx: 'automatic' },
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { createElement } = await import('react')

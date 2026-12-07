@@ -1,4 +1,12 @@
+import { type Database } from '@/lib/database.types'
 import { supabase } from '@/lib/supabase'
+
+export async function recordTemporaryAttendance(
+  fields: Database['public']['Functions']['record_temporary_attendance']['Args']
+) {
+  const { error } = await supabase.rpc('record_temporary_attendance', fields)
+  if (error) throw error
+}
 
 export async function getAttendanceList(
   kelompokGroupId?: string,

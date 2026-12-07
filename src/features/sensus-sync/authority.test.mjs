@@ -67,18 +67,29 @@ test('apply preserves the existing participant name on similar resolve', async (
   assert.ok(!migration.includes('name ='))
 })
 
-test('similar staging and review require an explicit participant choice', async () => {
+test('staging preselects sole candidates and review blocks unresolved matches', async () => {
   const edge = await source('supabase/functions/sensus-sync/index.ts')
   const ui = await source(
     'src/features/approvals/components/sensus-sync-tab.tsx'
   )
 
-  assert.match(edge, /matched\.confidence === 'similar' \? null/)
+  assert.match(
+    edge,
+    /matched\.confidence === 'similar' && \(matched\.candidates\?\.length \?\? 0\) === 1/
+  )
+  assert.match(
+    edge,
+    /matched_participant_id: matchedId \?\? picked\?\.id \?\? null/
+  )
   assert.match(edge, /kelompok: candidate\.kelompok/)
   assert.match(edge, /gender: candidate\.gender/)
   assert.match(ui, /candidates\.filter\(isPending\)/)
   assert.match(ui, /candidates\.filter\(isAppliable\)/)
   assert.match(ui, /Synchronization failed:/)
-  assert.match(ui, /replaced by desabig/)
+  assert.match(
+    ui,
+    /item\.matched_participant_id !== null \|\|\s*\(item\.patch\.candidates\?\.length \?\? 0\) === 0/
+  )
+  assert.match(ui, /filter\(\(id\) => appliableIds\.has\(id\)\)/)
   assert.match(ui, /} selected/)
 })

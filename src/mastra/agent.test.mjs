@@ -1,13 +1,10 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 test('agent streams text, tool call and retry metadata through the HTTP seam', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { handleAssistantRequest } = await vite.ssrLoadModule(

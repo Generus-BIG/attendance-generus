@@ -68,12 +68,6 @@ scheduleIdleTask(() => {
   void import('@vercel/analytics').then(({ inject }) => inject())
 })
 
-scheduleIdleTask(() => {
-  void import('@/lib/seed-data')
-    .then(({ initializeData }) => initializeData())
-    .catch(() => undefined)
-})
-
 // Check for existing session
 useAuthStore.getState().auth.checkSession()
 

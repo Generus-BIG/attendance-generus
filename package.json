@@ -1,6 +1,6 @@
 {
-  "name": "shadcn-admin",
-  "private": false,
+  "name": "attendance-generus",
+  "private": true,
   "version": "2.2.1",
   "type": "module",
   "packageManager": "pnpm@10.34.6",
@@ -9,16 +9,18 @@
     "assistant:dev": "mastra dev --dir src/mastra",
     "build": "tsc -b && pnpm typecheck:functions && vite build",
     "lint": "eslint .",
+    "test": "node --import ./scripts/test-env.mjs --import tsx --test --test-concurrency=2 \"src/**/*.test.mjs\" \"api/**/*.test.mjs\" \"supabase/functions/**/*.test.ts\"",
+    "test:bundle": "node --import ./scripts/test-env.mjs --test scripts/bundle-size.test.mjs",
+    "verify": "pnpm lint && pnpm test && pnpm build && pnpm test:bundle",
     "preview": "vite preview",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
     "knip": "knip",
     "typecheck:functions": "tsc -p supabase/functions/tsconfig.json",
-    "doctor": "npx react-doctor@latest"
+    "doctor": "react-doctor"
   },
   "dependencies": {
     "@ai-sdk/azure": "^4.0.62",
-    "@ai-sdk/react": "^4.0.96",
     "@assistant-ui/ai-sdk": "^0.0.4",
     "@assistant-ui/react": "^0.15.18",
     "@hookform/resolvers": "^5.2.2",

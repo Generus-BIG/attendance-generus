@@ -36,6 +36,12 @@ import {
 } from './navigation'
 import './navigation.css'
 import {
+  positionForSlide,
+  readSlidePosition,
+  resolveSlidePosition,
+  writeSlidePosition,
+} from './position'
+import {
   PptxExportControl,
   type PptxExportHandler,
 } from './pptx-export-control'
@@ -48,6 +54,7 @@ interface PresentationPlayerProps {
   monthKey: string
   slides: Slide[]
   isLoading: boolean
+  positionKey?: string
   onExit?: () => void
   deck?: PrivateDeck
   onExport?: PptxExportHandler
@@ -262,6 +269,7 @@ function ControlChoices<T extends string>({
 function PresentationPlayerInner({
   monthKey,
   slides,
+  positionKey,
   onExit,
   onExport,
   deck,
@@ -281,9 +289,7 @@ function PresentationPlayerInner({
   } | null>(null)
   const navigationPendingRef = useRef(false)
   const [scale, setScale] = useState(1)
-  const [position, setPosition] = useState<{ slide?: Slide; index: number }>({
-    index: 0,
-  })
+  const [position, setPosition] = useState(() => readSlidePosition(positionKey))
   const [skipped, setSkipped] = useState<Slide>()
   const [direction, setDirection] = useState(1)
   const [isFullscreen, setIsFullscreen] = useState(false)
@@ -313,18 +319,21 @@ function PresentationPlayerInner({
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
 
-  const anchorPhotoId = position.slide?.photos?.[0]?.id
-  const positionIndex = slides.findIndex(
-    (slide) =>
-      slide.key === position.slide?.key ||
-      (anchorPhotoId &&
-        slide.photos?.some((photo) => photo.id === anchorPhotoId))
-  )
-  const clampedIndex =
-    positionIndex >= 0
-      ? positionIndex
-      : Math.min(position.index, Math.max(slides.length - 1, 0))
+  const resolved = resolveSlidePosition(slides, position)
+  const clampedIndex = resolved?.index ?? 0
   const currentSlide = slides[clampedIndex]
+  if (
+    resolved &&
+    (resolved.key !== position?.key ||
+      resolved.index !== position.index ||
+      resolved.photoId !== position.photoId)
+  ) {
+    setPosition(resolved)
+  }
+
+  useEffect(() => {
+    if (position) writeSlidePosition(positionKey, position)
+  }, [positionKey, position])
 
   const selectSlide = useCallback(
     (index: number) => {
@@ -336,7 +345,7 @@ function PresentationPlayerInner({
         return
       navigationPendingRef.current = true
       setDirection(index > clampedIndex ? 1 : -1)
-      setPosition({ slide: slides[index], index })
+      setPosition(positionForSlide(slides[index], index))
     },
     [clampedIndex, slides]
   )
@@ -354,9 +363,7 @@ function PresentationPlayerInner({
     if (currentSlide?.key === slide.key && !visible) {
       const next = slides[clampedIndex + 1] ?? slides[clampedIndex - 1]
       setDirection(slides[clampedIndex + 1] ? 1 : -1)
-      setPosition({ slide: next, index: clampedIndex })
-    } else {
-      setPosition({ slide: currentSlide, index: clampedIndex })
+      if (next) setPosition(positionForSlide(next, clampedIndex))
     }
     setSkipped(visible ? undefined : slide)
     deck.setVisible(slide, visible)
@@ -799,7 +806,7 @@ function PresentationPlayerInner({
               size='sm'
               onClick={() => {
                 deck.setVisible(skipped, true)
-                setPosition({ slide: skipped, index: clampedIndex })
+                setPosition(positionForSlide(skipped, clampedIndex))
                 setSkipped(undefined)
                 canvasRef.current?.focus({ preventScroll: true })
               }}

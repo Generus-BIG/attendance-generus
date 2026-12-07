@@ -1,3 +1,4 @@
+import { differenceInYears } from 'date-fns'
 import { Users, CheckCircle, XCircle } from 'lucide-react'
 import { type Participant } from '@/lib/schema'
 
@@ -27,6 +28,29 @@ export const genderOptions = [
   { label: 'Laki-laki', value: 'L' },
   { label: 'Perempuan', value: 'P' },
 ] as const
+
+export const ageGroupOptions = [
+  { label: '0–5 tahun', value: '0-5', maxAge: 5 },
+  { label: '6–12 tahun', value: '6-12', maxAge: 12 },
+  { label: '13–17 tahun', value: '13-17', maxAge: 17 },
+  { label: '18–22 tahun', value: '18-22', maxAge: 22 },
+  { label: '23 tahun ke atas', value: '23+', maxAge: Infinity },
+  { label: 'Usia belum diketahui', value: 'unknown', maxAge: -1 },
+] as const
+
+export function getParticipantAge(birthDate: Participant['birthDate']) {
+  const today = new Date()
+  return birthDate && birthDate <= today
+    ? differenceInYears(today, birthDate)
+    : -1
+}
+
+export function getParticipantAgeGroup(age: number) {
+  return (
+    ageGroupOptions.find(({ maxAge }) => age >= 0 && age <= maxAge)?.value ??
+    'unknown'
+  )
+}
 
 export const statusOptions = [
   { label: 'Aktif', value: 'active', icon: CheckCircle },
