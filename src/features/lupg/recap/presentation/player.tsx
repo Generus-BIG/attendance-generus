@@ -9,7 +9,6 @@ import {
 import {
   ChevronLeft,
   ChevronRight,
-  EyeOff,
   Loader2,
   Maximize2,
   SlidersHorizontal,
@@ -790,52 +789,23 @@ function PresentationPlayerInner({
           className='h-1 bg-primary transition-[width] duration-200 motion-reduce:duration-0'
           style={{ width: `${progress}%` }}
         />
-        {deck && (isFullscreen || skipped) && (
+        {deck && !isFullscreen && skipped && (
           <div className='flex flex-wrap items-center justify-center gap-2 py-1'>
-            {isFullscreen && (
-              <>
-                <SlideManager
-                  deck={deck}
-                  onToggle={toggleSlide}
-                  onJump={(slide) =>
-                    selectSlide(
-                      slides.findIndex((entry) => entry.key === slide.key)
-                    )
-                  }
-                />
-                <Button
-                  variant='ghost'
-                  size='sm'
-                  disabled={!currentSlide || slides.length === 1}
-                  onClick={() => {
-                    toggleSlide(currentSlide, false)
-                    canvasRef.current?.focus({ preventScroll: true })
-                  }}
-                >
-                  <EyeOff />
-                  Lewati slide ini
-                </Button>
-              </>
-            )}
-            {skipped && (
-              <>
-                <span role='status' className='text-xs'>
-                  {skipped.title} disembunyikan
-                </span>
-                <Button
-                  variant='outline'
-                  size='sm'
-                  onClick={() => {
-                    deck.setVisible(skipped, true)
-                    setPosition({ slide: skipped, index: clampedIndex })
-                    setSkipped(undefined)
-                    canvasRef.current?.focus({ preventScroll: true })
-                  }}
-                >
-                  Urungkan
-                </Button>
-              </>
-            )}
+            <span role='status' className='text-xs'>
+              {skipped.title} disembunyikan
+            </span>
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => {
+                deck.setVisible(skipped, true)
+                setPosition({ slide: skipped, index: clampedIndex })
+                setSkipped(undefined)
+                canvasRef.current?.focus({ preventScroll: true })
+              }}
+            >
+              Urungkan
+            </Button>
           </div>
         )}
         <div className='flex min-h-14 items-center justify-between gap-3 px-3 py-1.5 text-xs text-muted-foreground sm:min-h-0 sm:px-6 sm:py-2'>
