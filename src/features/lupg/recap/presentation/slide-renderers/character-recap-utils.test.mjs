@@ -1,13 +1,29 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../../../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { monitoringSensusTotal } from './character-recap-utils.ts'
+
+test('uses master ACR counts and derived GPN counts within the selected kelompok', () => {
+  const allGroups = [
+    { id: 'k1', value: 'Kel. 1' },
+    { id: 'k2', value: 'Kel. 2' },
+  ]
+  const master = [
+    { kelompok_id: 'k1', category_code: 'ACR', gender: 'L', count: 4 },
+    { kelompok_id: 'k1', category_code: 'ACR', gender: 'P', count: 5 },
+    { kelompok_id: 'k2', category_code: 'ACR', gender: 'L', count: 6 },
+  ]
+  const derived = [
+    { kelompok_id: 'k1', category_code: 'GPN_A', count: 7 },
+    { kelompok_id: 'k2', category_code: 'GPN_B', count: 8 },
+  ]
+  assert.equal(monitoringSensusTotal('ACR', master, derived, allGroups), 15)
+  assert.equal(monitoringSensusTotal('GPN', master, derived, allGroups), 15)
+  assert.equal(monitoringSensusTotal('ACR', master, derived, [allGroups[0]]), 9)
+})
 
 test('character statuses map to fixed percentages and Desa averages assessed groups', async () => {
-  const vite = await createServer({
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const { characterStatusPercent } = await vite.ssrLoadModule(
       '/src/features/lupg/utils/character-monitoring.ts'
@@ -75,11 +91,7 @@ test('character statuses map to fixed percentages and Desa averages assessed gro
 })
 
 test('target recap drops empty details and spans consecutive materials', async () => {
-  const vite = await createServer({
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const { buildTargetRecapGroups } = await vite.ssrLoadModule(
       '/src/features/lupg/recap/presentation/slide-renderers/character-recap-utils.ts'
@@ -138,11 +150,7 @@ test('target recap drops empty details and spans consecutive materials', async (
 })
 
 test('PAUD and all ACR classes keep separate kelompok and Desa values', async () => {
-  const vite = await createServer({
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const { TARGET_LEVELS } = await vite.ssrLoadModule(
       '/src/features/lupg/utils/character-targets.ts'

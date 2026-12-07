@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 test('pnpm exposes Supabase parent types to the Vercel compiler', async () => {
   const workspace = await readFile(
@@ -39,9 +40,9 @@ test('Vercel routes nested Assistant paths through the catch-all function', asyn
 
 test('Vercel Assistant runtime uses resolvable ESM imports', async () => {
   const files = [
-    ...(await sourceFiles(new URL('.', import.meta.url).pathname)),
+    ...(await sourceFiles(fileURLToPath(new URL('.', import.meta.url)))),
     ...(await sourceFiles(
-      new URL('../../api/assistant', import.meta.url).pathname
+      fileURLToPath(new URL('../../api/assistant', import.meta.url))
     )),
   ]
   for (const file of files) {

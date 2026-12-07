@@ -1,14 +1,12 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../scripts/vite-test-server.mjs'
 import { createElement } from 'react'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 test('assistant Markdown renders semantic blocks and rejects executable HTML', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true },
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { AssistantMarkdown } = await vite.ssrLoadModule(

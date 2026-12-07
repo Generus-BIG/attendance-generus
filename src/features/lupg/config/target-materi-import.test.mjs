@@ -1,14 +1,10 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 test('target levels are separate from collective character assessment', async () => {
-  const vite = await createServer({
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const target = await vite.ssrLoadModule(
       '/src/features/lupg/utils/character-targets.ts'
@@ -36,11 +32,7 @@ test('target levels are separate from collective character assessment', async ()
 })
 
 test('all supplied XLSX files preserve each material detail and its source month', async () => {
-  const vite = await createServer({
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const { readWorkbookPreview, deterministicParse, detectTargetLevel } =
       await vite.ssrLoadModule(
@@ -110,11 +102,7 @@ test('all supplied XLSX files preserve each material detail and its source month
 })
 
 test('only the month column changes scope and the API accepts the target vocabulary', async () => {
-  const vite = await createServer({
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const { deterministicParse } = await vite.ssrLoadModule(
       '/src/features/lupg/utils/character-target-import.ts'

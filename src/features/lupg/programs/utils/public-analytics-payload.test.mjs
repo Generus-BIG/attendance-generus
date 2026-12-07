@@ -1,13 +1,9 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 test('public payload mapping keeps submitted recap and strips identities and private Mustin fields', async () => {
-  const vite = await createServer({
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const { mapPublicAnalyticsPayload } = await vite.ssrLoadModule(
       '/src/features/lupg/programs/utils/public-analytics-payload.ts'
@@ -125,11 +121,7 @@ test('public payload mapping keeps submitted recap and strips identities and pri
 })
 
 test('public payload maps selected month with rolling 12-month trend and omits Mustin status', async () => {
-  const vite = await createServer({
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const { mapPublicAnalyticsPayload } = await vite.ssrLoadModule(
       '/src/features/lupg/programs/utils/public-analytics-payload.ts'

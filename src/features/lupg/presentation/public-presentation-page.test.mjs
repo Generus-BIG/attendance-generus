@@ -1,4 +1,4 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../../scripts/vite-test-server.mjs'
 import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import assert from 'node:assert/strict'
@@ -6,10 +6,7 @@ import test from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 test('presentation loading state is shared, accessible, and English-only', async () => {
-  const vite = await createServer({
-    appType: 'custom',
-    server: { middlewareMode: true },
-  })
+  const vite = await createViteTestServer()
 
   try {
     const { PresentationLoadingState } = await vite.ssrLoadModule(

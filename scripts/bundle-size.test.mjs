@@ -18,6 +18,10 @@ test('production chunks stay bounded and heavy features remain lazy', async () =
   chunks.filter((chunk) => chunk.isEntry).forEach(visit)
   for (const chunk of chunks) {
     const modules = Object.keys(chunk.modules)
+    assert.ok(
+      !modules.some((id) => id.endsWith('/src/lib/seed-data.ts')),
+      'Participant demo data must stay out of the browser bundle'
+    )
     const excel = modules.some((id) => id.endsWith('/exceljs/dist/exceljs.min.js'))
     // ponytail: ExcelJS ships one prebuilt browser module (~939 kB); splitting
     // it requires replacing its browser build/library, not a manualChunks rule.

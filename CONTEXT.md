@@ -1,8 +1,7 @@
 # MT, PHQ, and Intensif Context
 
 The LUPG workspace includes PHQ, APR Intensif, and AR Intensif alongside the
-existing monthly-report workflow. The approved product specification is
-[`docs/superpowers/specs/2026-08-20-mt-phq-intensif-design.md`](docs/superpowers/specs/2026-08-20-mt-phq-intensif-design.md).
+existing monthly-report workflow. The [initial schema and policies](supabase/migrations/20260820000000_mt_phq_intensif.sql) define the role and data relationships.
 
 ## Roles and Routes
 
@@ -124,8 +123,9 @@ interface and cannot change records. Its initial audience is `super_admin` and
 The Dashboard Assistant is one implementation exposed through workspace-bound
 routes at `/admin/absensi/assistant` and `/admin/lupg/assistant`. The route
 selects the default workspace context; cross-workspace retrieval requires an
-explicit user request. Conversations are ephemeral and reset on refresh; the
-MVP has no Assistant Memory or persisted thread history.
+explicit user request. Conversation history persists in the private Assistant
+schema and is scoped to the caller and workspace by the
+[storage module](src/mastra/storage.ts).
 
 A Data View is a validated Dashboard Assistant tool result rendered through an
 approved table or Recharts component. Deterministic tool code selects a

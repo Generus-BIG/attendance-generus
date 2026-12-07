@@ -22,6 +22,10 @@ import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { KelompokSelector } from '../components/kelompok-selector'
 import { MonthPicker } from '../components/month-picker'
+import {
+  privatePresentationPositionKey,
+  writeSlidePosition,
+} from '../recap/presentation/position'
 import { PptxExportControl } from '../recap/presentation/pptx-export-control'
 import { SlideManager } from '../recap/presentation/slide-manager'
 import { usePrivateDeck } from '../recap/presentation/use-private-deck'
@@ -83,8 +87,13 @@ export function PresentationPicker({
   const kelompokReady = !kelompokLoading && !kelompokError
   const sharingEnabled =
     kelompokReady && (!isTeamManager || Boolean(tmKelompokId))
-  const deck = usePrivateDeck(monthKey, effectiveKelompokId, sharingEnabled)
+  const deck = usePrivateDeck(monthKey, effectiveKelompokId, {
+    enabled: sharingEnabled,
+  })
   const launch = () => {
+    writeSlidePosition(
+      privatePresentationPositionKey(deck.userId, monthKey, effectiveKelompokId)
+    )
     navigate({
       to: '/admin/lupg/recap/present',
       search: {

@@ -1,4 +1,4 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -28,12 +28,8 @@ const view = {
 }
 
 test('assistant copy markdown serializes text and data views', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    resolve: { alias: { '@': new URL('../../', import.meta.url).pathname } },
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { buildCopyMarkdown, dataViewToMarkdown, hasExportableContent } =

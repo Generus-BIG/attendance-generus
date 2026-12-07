@@ -1,15 +1,11 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../../../../scripts/vite-test-server.mjs'
 import React from 'react'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 test('shared overview keeps attendance, grouped recap and unavailable photos without admin links', async () => {
-  const vite = await createServer({
-    appType: 'custom',
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const { DesaOverviewDashboard } = await vite.ssrLoadModule(
       '/src/features/lupg/programs/components/desa-overview/desa-overview-dashboard.tsx'

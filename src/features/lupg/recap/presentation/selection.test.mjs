@@ -1,12 +1,9 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 test('published membership follows photo identity and applies before capture expansion', async () => {
-  const vite = await createServer({
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
-  })
+  const vite = await createViteTestServer()
   try {
     const { buildSlides } = await vite.ssrLoadModule(
       '/src/features/lupg/recap/presentation/slides.tsx'

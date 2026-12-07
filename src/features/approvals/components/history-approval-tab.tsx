@@ -37,7 +37,7 @@ export function HistoryApprovalTab() {
     mutationFn: (id: string) => approvalService.delete(id),
     onSuccess: () => {
       toast.success('Approval history deleted')
-      queryClient.invalidateQueries({ queryKey: ['approvals', 'history'] })
+      void queryClient.invalidateQueries({ queryKey: ['approvals'] })
       setDeleteId(null)
     },
     onError: () => {

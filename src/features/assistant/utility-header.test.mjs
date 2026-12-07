@@ -1,4 +1,4 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../scripts/vite-test-server.mjs'
 import { createElement } from 'react'
 import {
   createMemoryHistory,
@@ -11,11 +11,8 @@ import test from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 test('UtilityHeader renders search with shortcut and right utility controls', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    resolve: { alias: { '@': new URL('../../', import.meta.url).pathname } },
-    optimizeDeps: { noDiscovery: true },
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { UtilityHeader } = await vite.ssrLoadModule(

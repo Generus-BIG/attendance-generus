@@ -8,7 +8,6 @@ import { PageHeader } from '@/components/page-header'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
-import { ApprovalsProvider } from './components/approvals-provider'
 import { HistoryApprovalTab } from './components/history-approval-tab'
 import { PendingParticipantsTab } from './components/pending-participants-tab'
 import { SensusSyncTab } from './components/sensus-sync-tab'
@@ -17,13 +16,15 @@ import { UnmatchedAttendanceTab } from './components/unmatched-attendance-tab'
 export function Approvals() {
   const search = Route.useSearch()
   const { can } = usePermissions()
+  const requestedTab = search.tab ?? (can.syncSensus ? 'sync' : 'pending')
   const defaultTab =
-    search.tab === 'sync' && !can.syncSensus
+    (requestedTab === 'sync' && !can.syncSensus) ||
+    (requestedTab === 'unmatched' && !can.approveParticipant)
       ? 'pending'
-      : (search.tab ?? (can.syncSensus ? 'sync' : 'pending'))
+      : requestedTab
 
   return (
-    <ApprovalsProvider>
+    <>
       <Header fixed>
         <Search />
         <div className='ms-auto flex items-center space-x-4'>
@@ -48,7 +49,11 @@ export function Approvals() {
               )}
               <TabsTrigger value='pending'>Submissions</TabsTrigger>
               <TabsTrigger value='history'>History</TabsTrigger>
-              <TabsTrigger value='unmatched'>Unmatched Attendance</TabsTrigger>
+              {can.approveParticipant && (
+                <TabsTrigger value='unmatched'>
+                  Unmatched Attendance
+                </TabsTrigger>
+              )}
             </TabsList>
           </div>
           <TabsContent value='pending' className='mt-4'>
@@ -57,9 +62,11 @@ export function Approvals() {
           <TabsContent value='history' className='mt-4'>
             <HistoryApprovalTab />
           </TabsContent>
-          <TabsContent value='unmatched' className='mt-4'>
-            <UnmatchedAttendanceTab />
-          </TabsContent>
+          {can.approveParticipant && (
+            <TabsContent value='unmatched' className='mt-4'>
+              <UnmatchedAttendanceTab />
+            </TabsContent>
+          )}
           {can.syncSensus && (
             <TabsContent value='sync' className='mt-4'>
               <SensusSyncTab runId={search.run} />
@@ -67,6 +74,6 @@ export function Approvals() {
           )}
         </Tabs>
       </Main>
-    </ApprovalsProvider>
+    </>
   )
 }

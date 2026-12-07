@@ -1,15 +1,11 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 test('tool cards wait for an output before they claim to be complete', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    resolve: { alias: { '@': new URL('../../', import.meta.url).pathname } },
     esbuild: { jsx: 'automatic' },
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { getToolResultState } = await vite.ssrLoadModule(

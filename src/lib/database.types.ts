@@ -1823,10 +1823,35 @@ export type Database = {
           },
         ]
       }
+      unmatched_attendance: {
+        Row: {
+          form_kelompok_id: string | null
+          form_title: string | null
+          id: string | null
+          status: string | null
+          temp_group: string | null
+          temp_name: string | null
+          timestamp: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: 'attendance_forms_kelompok_id_fkey'
+            columns: ['form_kelompok_id']
+            isOneToOne: false
+            referencedRelation: 'lookup_values'
+            referencedColumns: ['id']
+          },
+        ]
+      }
     }
     Functions: {
       apply_sensus_sync_items: { Args: { p_item_ids: string[] }; Returns: Json }
       calculate_age: { Args: { birth: string }; Returns: number }
+      delete_unmatched_attendance: {
+        Args: { p_attendance_id: string }
+        Returns: boolean
+      }
       fn_lupg_record_monthly_report_edit: {
         Args: { p_action: string; p_report_id: string; p_source_table: string }
         Returns: undefined
@@ -1850,6 +1875,10 @@ export type Database = {
       get_public_lupg_program_analytics_photo_paths: {
         Args: { p_month?: string; p_token: string }
         Returns: Json
+      }
+      link_unmatched_attendance: {
+        Args: { p_attendance_id: string; p_participant_id: string }
+        Returns: boolean
       }
       list_lupg_desa_sensus_totals: {
         Args: Record<PropertyKey, never>
@@ -1953,6 +1982,20 @@ export type Database = {
       promote_eligible_gpn: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      record_temporary_attendance: {
+        Args: {
+          p_form_id?: string
+          p_permission_description?: string
+          p_permission_reason?: string
+          p_status: string
+          p_temp_category?: string
+          p_temp_gender?: string
+          p_temp_group?: string
+          p_temp_name?: string
+          p_timestamp: string
+        }
+        Returns: string
       }
       rotate_lupg_presentation_share: {
         Args: { p_share_id: string }

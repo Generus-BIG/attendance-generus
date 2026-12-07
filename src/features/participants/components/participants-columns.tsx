@@ -1,4 +1,4 @@
-import { differenceInYears, format } from 'date-fns'
+import { format } from 'date-fns'
 import { type ColumnDef } from '@tanstack/react-table'
 import { id as idLocale } from 'date-fns/locale'
 import { type Participant } from '@/lib/schema'
@@ -6,7 +6,11 @@ import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DataTableColumnHeader } from '@/components/data-table'
-import { statusTypes } from '../data/data'
+import {
+  getParticipantAge,
+  getParticipantAgeGroup,
+  statusTypes,
+} from '../data/data'
 import { DataTableRowActions } from './data-table-row-actions'
 
 export const participantsColumns: ColumnDef<Participant>[] = [
@@ -155,6 +159,10 @@ export const participantsColumns: ColumnDef<Participant>[] = [
   },
   {
     id: 'age',
+    accessorFn: ({ birthDate }) => getParticipantAge(birthDate),
+    getUniqueValues: ({ birthDate }) => [
+      getParticipantAgeGroup(getParticipantAge(birthDate)),
+    ],
     header: ({ column }) => (
       <DataTableColumnHeader
         column={column}
@@ -163,24 +171,22 @@ export const participantsColumns: ColumnDef<Participant>[] = [
       />
     ),
     cell: ({ row }) => {
-      const birthDate = row.original.birthDate
-      if (!birthDate)
+      const age = row.getValue<number>('age')
+      if (age < 0)
         return <span className='block text-right text-muted-foreground'>-</span>
 
       return (
         <span className='block max-w-[8ch] text-right wrap-break-word whitespace-normal tabular-nums'>
-          {differenceInYears(new Date(), birthDate)} tahun
+          {age} tahun
         </span>
       )
     },
-    sortingFn: (rowA, rowB) => {
-      const a = rowA.original.birthDate
-        ? differenceInYears(new Date(), rowA.original.birthDate)
-        : -1
-      const b = rowB.original.birthDate
-        ? differenceInYears(new Date(), rowB.original.birthDate)
-        : -1
-      return a - b
+    sortingFn: 'basic',
+    filterFn: (row, id, value) => {
+      return (
+        Array.isArray(value) &&
+        value.includes(getParticipantAgeGroup(row.getValue<number>(id)))
+      )
     },
     meta: {
       className: cn('hidden @2xl/content:table-cell text-right'),

@@ -58,6 +58,7 @@ import {
   filterParticipantsForAttendanceForm,
   getAttendanceFormKelompok,
 } from '../attendance-options'
+import { recordTemporaryAttendance } from '../services'
 import { useAttendance } from './attendance-provider'
 import { MultiParticipantInput } from './multi-participant-input'
 
@@ -500,33 +501,22 @@ export function AttendanceActionDialog({
           }
         }
 
-        // Create new attendance record in Supabase
-        let attendanceData: { id: string } | null = null
         if (values.isNewParticipant) {
-          const insertPayload = {
-            participant_id: null,
-            form_id: values.formId || null, // Link to selected form/event
-            status: values.status.toUpperCase(),
-            permission_reason:
-              values.status === 'izin' ? values.permissionReason : null,
-            permission_description:
-              values.status === 'izin' ? values.notes : null,
-            temp_name: values.tempName,
-            temp_group: values.tempKelompok,
-            temp_category: values.tempKategori,
-            temp_gender: values.tempGender,
-            timestamp: timestamp,
-          }
-
-          const { data: insertedAttendance, error: attendanceError } =
-            await supabase
-              .from('attendance')
-              .insert(insertPayload)
-              .select()
-              .single()
-
-          if (attendanceError) throw attendanceError
-          attendanceData = insertedAttendance
+          await recordTemporaryAttendance({
+            p_timestamp: timestamp,
+            p_status: values.status.toUpperCase(),
+            p_form_id: values.formId || undefined,
+            p_permission_reason:
+              values.status === 'izin'
+                ? (values.permissionReason ?? undefined)
+                : undefined,
+            p_permission_description:
+              values.status === 'izin' ? (values.notes ?? undefined) : undefined,
+            p_temp_name: values.tempName ?? undefined,
+            p_temp_group: values.tempKelompok ?? undefined,
+            p_temp_category: values.tempKategori ?? undefined,
+            p_temp_gender: values.tempGender ?? undefined,
+          })
         } else {
           const insertPayloads = (values.participantIds || []).map(
             (participantId) => ({
@@ -550,35 +540,6 @@ export function AttendanceActionDialog({
             .insert(insertPayloads)
 
           if (attendanceError) throw attendanceError
-        }
-
-        // If new participant, create pending participant in Supabase
-        if (
-          values.isNewParticipant &&
-          values.tempName &&
-          values.tempKelompok &&
-          values.tempGender &&
-          values.tempKategori &&
-          attendanceData?.id
-        ) {
-          const pendingPayload = {
-            name: values.tempName,
-            suggested_group: values.tempKelompok,
-            suggested_gender: values.tempGender,
-            suggested_category: values.tempKategori,
-            attendance_ref_ids: [attendanceData.id],
-            status: 'pending',
-          }
-
-          const { error: pendingError } = await supabase
-            .from('pending_participants')
-            .insert(pendingPayload)
-
-          if (pendingError) {
-            // Don't fail the whole operation, just log it
-            // eslint-disable-next-line no-console
-            console.error('Error creating pending participant:', pendingError)
-          }
         }
 
         toast.success('Absensi berhasil dicatat')

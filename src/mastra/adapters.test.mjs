@@ -1,13 +1,10 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 async function load() {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   return { vite, module: await vite.ssrLoadModule('/src/mastra/adapters.ts') }
 }

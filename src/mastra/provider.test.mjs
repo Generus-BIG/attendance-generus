@@ -1,13 +1,10 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 test('provider targets the proxy deployment gateway with api-key auth', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     process.env.AZURE_OPENAI_ENDPOINT = 'https://proxy.example.test/v1/dev'
@@ -81,11 +78,8 @@ test('provider targets the proxy deployment gateway with api-key auth', async ()
 })
 
 test('GPT-5 body transform swaps max_tokens and strips temperature', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { normalizeHistory } = await vite.ssrLoadModule('/src/mastra/http.ts')
@@ -137,11 +131,8 @@ test('GPT-5 body transform swaps max_tokens and strips temperature', async () =>
 })
 
 test('provider fails fast with safe errors when proxy config is missing', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   const endpoint = process.env.AZURE_OPENAI_ENDPOINT
   const key = process.env.AZURE_OPENAI_API_KEY

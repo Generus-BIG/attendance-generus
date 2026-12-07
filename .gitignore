@@ -9,6 +9,8 @@ lerna-debug.log*
 .impeccable
 .mastra
 .scratch
+/.tanstack/
+/supabase/.temp/
 
 node_modules
 dist
@@ -27,18 +29,17 @@ dist-ssr
 *.njsproj
 *.sln
 .mcp.json
-*docs
 *CLAUDE.md
 *.claude
 *.superpowers
 *docs
 *skills-lock.json
-!docs/
-docs/*
-!docs/agents/
-!docs/agents/*.md
-!docs/adr/
-!docs/adr/*.md
+!/docs/
+/docs/*
+!/docs/agents/
+!/docs/agents/*.md
+!/docs/adr/
+!/docs/adr/*.md
 *reference-ppt
 *.impeccable.md
 *copilot-instructions.md
@@ -47,12 +48,8 @@ docs/*
 *Target_29_Karakter Brief.pdf
 .vercel
 .codex/
-.env
-.env.local
-.env.*.local
+.env*
 !.env.example
 !.env.template
-*docs/
 testsprite_tests/
 graphify-out
-.env*

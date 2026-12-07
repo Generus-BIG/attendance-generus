@@ -1,4 +1,4 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../../scripts/vite-test-server.mjs'
 import { RequestContext } from '@mastra/core/request-context'
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -6,11 +6,8 @@ import test from 'node:test'
 const K = '123e4567-e89b-42d3-a456-426614174001'
 
 test('cohesive tools use caller JWT and GET-only Supabase reads', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     for (const [modulePath, factory, tool, input] of [

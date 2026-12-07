@@ -1,13 +1,10 @@
-import { createServer } from 'vite'
+import { createViteTestServer } from '../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 test('Assistant HTTP rejects unauthorized requests before generation and ignores no authority fields', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { handleAssistantRequest } = await vite.ssrLoadModule(
@@ -138,11 +135,8 @@ test('Assistant HTTP rejects unauthorized requests before generation and ignores
 })
 
 test('nested Supabase DNS failures return availability instead of false unauthorized', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { handleAssistantRequest } = await vite.ssrLoadModule(
@@ -175,11 +169,8 @@ test('nested Supabase DNS failures return availability instead of false unauthor
 })
 
 test('conversation transport failures return availability instead of false not-found', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { handleAssistantRequest } = await vite.ssrLoadModule(
@@ -208,11 +199,8 @@ test('conversation transport failures return availability instead of false not-f
 })
 
 test('model catalogue exposes eight friendly choices and never deployment configuration', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { handleAssistantRequest } = await vite.ssrLoadModule(
@@ -252,11 +240,8 @@ test('model catalogue exposes eight friendly choices and never deployment config
 })
 
 test('HTTP enforces methods, JSON and streamed body limits before model work', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { handleAssistantRequest } = await vite.ssrLoadModule(
@@ -338,11 +323,8 @@ test('HTTP enforces methods, JSON and streamed body limits before model work', a
 })
 
 test('conversation routes derive ownership and ignore forged history', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { handleAssistantRequest } = await vite.ssrLoadModule(
@@ -470,11 +452,8 @@ test('conversation routes derive ownership and ignore forged history', async () 
 })
 
 test('authenticated sensus tool returns live bounded composition using only the caller JWT', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { handleAssistantRequest } = await vite.ssrLoadModule(
@@ -578,11 +557,8 @@ test('authenticated sensus tool returns live bounded composition using only the 
 })
 
 test('program tool scopes the calendar month and weights realization by sensus', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { handleAssistantRequest } = await vite.ssrLoadModule(
@@ -707,11 +683,8 @@ test('program tool scopes the calendar month and weights realization by sensus',
 })
 
 test('history with assistant tool activity normalizes and unknown keys are stripped', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { handleAssistantRequest, normalizeHistory } =
@@ -816,11 +789,8 @@ test('history with assistant tool activity normalizes and unknown keys are strip
 })
 
 test('realistic v7 transport payload passes validation and normalizes safely', async () => {
-  const vite = await createServer({
+  const vite = await createViteTestServer({
     configFile: false,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null },
   })
   try {
     const { handleAssistantRequest, normalizeHistory } =
