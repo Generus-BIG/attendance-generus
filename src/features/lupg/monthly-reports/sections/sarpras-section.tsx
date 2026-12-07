@@ -61,6 +61,7 @@ export function SarprasSection({ report, readOnly }: Props) {
         queryKey: LUPG_QUERY_KEYS.monthlyReport(report.id),
       })
       qc.invalidateQueries({ queryKey: ['lupg', 'monthly-audit-dashboard'] })
+      qc.invalidateQueries({ queryKey: ['lupg', 'report-review'] })
       toast.success(
         mode === 'check'
           ? `${items.length} item dicentang`
@@ -78,7 +79,7 @@ export function SarprasSection({ report, readOnly }: Props) {
   return (
     <section
       id='section-sarpras'
-      className='flex scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6'
+      className='@container/sarpras flex min-w-0 scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6'
     >
       <SectionHeading
         kicker='Sarpras'
@@ -124,7 +125,7 @@ export function SarprasSection({ report, readOnly }: Props) {
           </div>
         }
       />
-      <div className='grid gap-2 sm:grid-cols-2'>
+      <div className='grid gap-2 @min-[32rem]/sarpras:grid-cols-2'>
         {items.map((item) => {
           const existing = reports.find((r) => r.item_id === item.id)
           return (
@@ -193,8 +194,8 @@ function SarprasRow({ report, item, existing, readOnly }: RowProps) {
         disabled={readOnly}
         className='mt-1 size-5'
       />
-      <div className='flex-1'>
-        <div className='text-sm font-medium'>{item.name}</div>
+      <div className='min-w-0 flex-1'>
+        <div className='text-sm font-medium wrap-break-word'>{item.name}</div>
         <Textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}

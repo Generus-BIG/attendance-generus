@@ -1,9 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { type ShodaqohRow } from '../types'
-import {
-  ensureMonthlyReport,
-  getMonthlyReport,
-} from './monthly-report.service'
+import { ensureMonthlyReport, getMonthlyReport } from './monthly-report.service'
 
 export async function getShodaqoh(
   monthlyReportId: string
@@ -40,20 +37,28 @@ export async function upsertShodaqoh(input: {
   return data as ShodaqohRow
 }
 
-export async function upsertShodaqohMonth(input: {
+export async function upsertShodaqohMonth({
+  kelompok_id,
+  month,
+  ...fields
+}: {
   kelompok_id: string
   month: string
-  nominal: number
-  jumlah_kk: number
+  nominal?: number
+  jumlah_kk?: number
   notes?: string | null
 }): Promise<ShodaqohRow> {
-  const report = await ensureMonthlyReport(input.kelompok_id, input.month)
-  return upsertShodaqoh({
-    monthly_report_id: report.id,
-    nominal: input.nominal,
-    jumlah_kk: input.jumlah_kk,
-    notes: input.notes,
-  })
+  const report = await ensureMonthlyReport(kelompok_id, month)
+  const { data, error } = await supabase
+    .from('lupg_shodaqoh')
+    .upsert(
+      { monthly_report_id: report.id, ...fields },
+      { onConflict: 'monthly_report_id' }
+    )
+    .select()
+    .single()
+  if (error) throw error
+  return data as ShodaqohRow
 }
 
 export interface YearlyShodaqohData {

@@ -78,7 +78,7 @@ function MustinAttendanceFields({ report, readOnly }: Props) {
   }
 
   return (
-    <div className='grid gap-3 rounded-md border bg-muted/20 p-3 sm:grid-cols-3'>
+    <div className='grid gap-3 rounded-md border bg-muted/20 p-3 @min-[32rem]/mustin:grid-cols-3'>
       <div className='space-y-1'>
         <Label htmlFor='mustin-attendance-kk'>Kehadiran (KK)</Label>
         <Input
@@ -220,7 +220,7 @@ export function MustinSection({ report, readOnly }: Props) {
   return (
     <section
       id='section-mustin'
-      className='flex scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6'
+      className='@container/mustin flex min-w-0 scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6'
     >
       <SectionHeading
         kicker='Resume Mustin'
@@ -403,7 +403,7 @@ function MustinTemplateRowDraft({
   }
 
   return (
-    <div className='grid gap-3 rounded-md border p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'>
+    <div className='grid min-w-0 gap-3 rounded-md border p-3 @min-[39rem]/mustin:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'>
       <div className='flex flex-col rounded-md border bg-muted/30 p-3'>
         <div className='text-sm font-semibold tracking-wide uppercase'>
           {template.label}
@@ -512,7 +512,7 @@ function MustinFreeRowDraft({ note, monthlyReportId, readOnly }: FreeRowProps) {
   }
 
   return (
-    <div className='grid gap-3 rounded-md border p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'>
+    <div className='grid min-w-0 gap-3 rounded-md border p-3 @min-[39rem]/mustin:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'>
       <div className='flex flex-col gap-1'>
         <Label className='text-xs'>Pokok Masalah</Label>
         <Textarea

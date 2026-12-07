@@ -244,7 +244,7 @@ export function DokumentasiSection({ report, readOnly }: Props) {
     <>
       <section
         id='section-dokumentasi'
-        className='flex scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6'
+        className='@container/documentation flex min-w-0 scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6'
       >
         <SectionHeading
           kicker='Dokumentasi Kegiatan'
@@ -318,7 +318,7 @@ export function DokumentasiSection({ report, readOnly }: Props) {
 
         {/* Gallery grid */}
         {photos.length > 0 && (
-          <div className='grid grid-cols-2 gap-3 sm:grid-cols-3'>
+          <div className='grid grid-cols-1 gap-3 @min-[19rem]/documentation:grid-cols-2 @min-[44rem]/documentation:grid-cols-3'>
             {photos.map((photo, i) => {
               const isSelected = selectedIdSet.has(photo.id)
               const isDragging = i === draggedIndex

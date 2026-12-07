@@ -1,8 +1,26 @@
+import { PROGRAM_ORDER } from '../../constants'
 import {
   getTurbaProgressByMonth,
   TURBA_GPN,
 } from '../../programs/utils/turba-progress'
 import { type ProgramDefinitionRow, type ProgramReportRow } from '../../types'
+
+export function selectReportPrograms(programs: ProgramDefinitionRow[]) {
+  const visible = programs.filter(
+    (program) => program.active || program.code === 'SHOLAT_ACR'
+  )
+  const byCode = new Map(visible.map((program) => [program.code, program]))
+  return [
+    ...PROGRAM_ORDER.flatMap((code) => {
+      const program = byCode.get(code)
+      return program ? [program] : []
+    }),
+    ...visible.filter(
+      (program) =>
+        !PROGRAM_ORDER.includes(program.code as (typeof PROGRAM_ORDER)[number])
+    ),
+  ]
+}
 
 export type ProgramSummary = {
   currentPct: number | null

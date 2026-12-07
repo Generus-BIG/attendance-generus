@@ -22,6 +22,11 @@ import {
   useYearlyMatrixData,
 } from '../../hooks/use-lupg-queries'
 import {
+  ATTENDANCE_CATEGORIES as CATEGORIES,
+  attendanceMetricCode,
+  piketMetricCode,
+} from '../../matrix/attendance-metrics'
+import {
   allMonthKeysForYear,
   isMonthEditable,
   monthNameFromKey,
@@ -29,17 +34,6 @@ import {
 import { type MetricReportRow, type MonthlyReportRow } from '../../types'
 import { currentMonthKey } from '../../utils/month-utils'
 import { SectionHeading } from '../components/section-heading'
-
-const CATEGORIES = [
-  { code: 'ACR', label: 'ACR' },
-  { code: 'APR', label: 'APR' },
-  { code: 'AR', label: 'AR' },
-  { code: 'GPN_A', label: 'GPN A' },
-  { code: 'GPN_B', label: 'GPN B' },
-] as const
-
-const attendanceMetricCode = (cat: string) => `ATT_PCT_${cat}`
-const piketMetricCode = (cat: string) => `ATT_PCT_PIKET_${cat}`
 
 type MatrixView = 'kehadiran' | 'piket'
 

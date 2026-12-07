@@ -134,7 +134,7 @@ export function CharacterTargetSection({ report, readOnly }: Props) {
   return (
     <section
       id='section-character-targets'
-      className='flex scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6'
+      className='@container/target-report flex min-w-0 scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6'
     >
       <SectionHeading
         kicker='Target Capaian Materi'
@@ -176,14 +176,14 @@ export function CharacterTargetSection({ report, readOnly }: Props) {
               setActiveLevel(value as CharacterTargetLevel)
             }
           >
-            <TabsList className='h-auto w-full justify-start gap-1 overflow-x-auto p-1 sm:grid sm:grid-cols-3 xl:grid-cols-5'>
+            <TabsList className='h-auto w-full min-w-0 justify-start gap-1 overflow-x-auto p-1 @min-[38rem]/target-report:grid @min-[38rem]/target-report:grid-cols-3 @min-[55rem]/target-report:grid-cols-5'>
               {availableLevels.map((level) => {
                 const progress = progressByLevel.get(level)
                 return (
                   <TabsTrigger
                     key={level}
                     value={level}
-                    className='min-h-11 min-w-24 flex-none gap-2 px-3 sm:min-w-0'
+                    className='min-h-11 min-w-24 flex-none gap-2 px-3 @min-[38rem]/target-report:min-w-0'
                   >
                     <span>{TARGET_LEVEL_LABELS[level]}</span>
                     <span className='text-xs font-normal tabular-nums opacity-75'>
@@ -476,7 +476,7 @@ function CharacterTargetRowDraft({
   }
 
   return (
-    <div className='grid gap-3 py-4 lg:grid-cols-[minmax(0,1fr)_9rem] lg:items-start lg:gap-6'>
+    <div className='grid min-w-0 gap-3 py-4 @min-[35rem]/target-report:grid-cols-[minmax(0,1fr)_9rem] @min-[35rem]/target-report:items-start @min-[35rem]/target-report:gap-6'>
       <div className='min-w-0'>
         <div className='flex flex-wrap items-center gap-2'>
           <p className='text-sm leading-6 font-semibold wrap-break-word whitespace-normal'>
@@ -539,7 +539,7 @@ function CharacterTargetRowDraft({
         <Collapsible
           open={detailsOpen}
           onOpenChange={(detailsOpen) => setValues({ detailsOpen })}
-          className='lg:col-span-2'
+          className='@min-[35rem]/target-report:col-span-2'
         >
           {!readOnly ? (
             <CollapsibleTrigger asChild>
@@ -554,7 +554,7 @@ function CharacterTargetRowDraft({
             </CollapsibleTrigger>
           ) : null}
           <CollapsibleContent className='pt-2'>
-            <div className='grid gap-3 rounded-md bg-muted/30 p-3 sm:grid-cols-2'>
+            <div className='grid gap-3 rounded-md bg-muted/30 p-3 @min-[35rem]/target-report:grid-cols-2'>
               <OptionalInput
                 label='Kurang materi'
                 value={materialGap}

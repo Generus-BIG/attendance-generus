@@ -29,9 +29,10 @@ import { normalizeCharacterStatus } from '../../utils/character-monitoring'
 
 interface Props {
   report: MonthlyReportRow
+  pendingEdits?: boolean
 }
 
-export function SubmitCard({ report }: Props) {
+export function SubmitCard({ report, pendingEdits = false }: Props) {
   const [confirmDone, setConfirmDone] = useState(false)
   const [submittedByLabel, setSubmittedByLabel] = useState('')
   const [confirmRevert, setConfirmRevert] = useState(false)
@@ -77,7 +78,7 @@ export function SubmitCard({ report }: Props) {
 
   const handleMarkDone = () => {
     const label = submittedByLabel.trim()
-    if (!label) return
+    if (!label || pendingEdits) return
 
     markDone.mutate(
       { id: report.id, submittedByLabel: label },
@@ -97,6 +98,7 @@ export function SubmitCard({ report }: Props) {
   }
 
   const handleRevert = () => {
+    if (pendingEdits) return
     revert.mutate(report.id, {
       onSuccess: () => {
         toast.success('Laporan dikembalikan ke status Belum Selesai.')
@@ -135,13 +137,19 @@ export function SubmitCard({ report }: Props) {
                 ? 'Laporan ditandai selesai. Anda masih bisa mengedit bagian-bagian di atas jika ada revisi.'
                 : 'Tandai laporan sebagai selesai jika seluruh bagian sudah diisi. Anda tetap bisa mengedit setelahnya.'}
             </p>
+            {pendingEdits && (
+              <p className='text-xs text-muted-foreground'>
+                Selesaikan penyimpanan isian kelompok ini sebelum mengubah
+                status.
+              </p>
+            )}
           </div>
           <div className='flex w-full shrink-0 items-center gap-2 sm:w-auto'>
             {!isDone && (
               <Button
                 className='min-h-11 w-full sm:w-auto'
                 onClick={() => setConfirmDone(true)}
-                disabled={markDone.isPending}
+                disabled={markDone.isPending || pendingEdits}
               >
                 {markDone.isPending ? (
                   <Loader2 className='mr-2 h-4 w-4 animate-spin' />
@@ -156,7 +164,7 @@ export function SubmitCard({ report }: Props) {
                 className='min-h-11 w-full sm:w-auto'
                 variant='outline'
                 onClick={() => setConfirmRevert(true)}
-                disabled={revert.isPending}
+                disabled={revert.isPending || pendingEdits}
               >
                 {revert.isPending ? (
                   <Loader2 className='mr-2 h-4 w-4 animate-spin' />
@@ -225,6 +233,7 @@ export function SubmitCard({ report }: Props) {
               onClick={handleMarkDone}
               disabled={
                 !submittedByLabel.trim() ||
+                pendingEdits ||
                 mustinAttendanceIncomplete ||
                 markDone.isPending
               }

@@ -1,6 +1,7 @@
 import { format, parse } from 'date-fns'
 import {
   type QueryClient,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
@@ -29,9 +30,12 @@ import {
   type YearlyMatrixData,
 } from '../types'
 
+const REPORT_CONFIRMATION_INPUT = ['lupg', 'report-confirmation-input'] as const
+
 const invalidateMonthlyReport = (qc: QueryClient, id: string) => {
   qc.invalidateQueries({ queryKey: ['lupg', 'monthly-report', id] })
   qc.invalidateQueries({ queryKey: ['lupg', 'monthly-audit-dashboard'] })
+  return qc.invalidateQueries({ queryKey: ['lupg', 'report-review'] })
 }
 
 const KEYS = {
@@ -616,15 +620,30 @@ export function useEnsureMonthlyReport() {
 export function useUpdateMustinAttendance() {
   const qc = useQueryClient()
   return useMutation({
+    mutationKey: REPORT_CONFIRMATION_INPUT,
     mutationFn: monthlyReportSvc.updateMustinAttendance,
     onSuccess: (report) => {
-      qc.invalidateQueries({ queryKey: KEYS.monthlyReport(report.id) })
       qc.invalidateQueries({ queryKey: ['lupg', 'monthly-reports'] })
-      qc.invalidateQueries({
-        queryKey: KEYS.monthlyAuditDashboard(report.month.slice(0, 7)),
-      })
+      return invalidateMonthlyReport(qc, report.id)
     },
   })
+}
+
+export function useHasPendingConfirmationInputs(reportId?: string) {
+  return (
+    useIsMutating({
+      mutationKey: REPORT_CONFIRMATION_INPUT,
+      predicate: (mutation) => {
+        const args = mutation.state.variables as
+          | { id?: string; monthlyReportId?: string }
+          | undefined
+        return (
+          !!reportId &&
+          (args?.id === reportId || args?.monthlyReportId === reportId)
+        )
+      },
+    }) > 0
+  )
 }
 
 export function useSubmitMonthlyReport() {
@@ -639,6 +658,7 @@ export function useSubmitMonthlyReport() {
         queryKey: KEYS.monthlyAuditDashboard(report.month.slice(0, 7)),
       })
       qc.invalidateQueries({ queryKey: KEYS.sensusSnapshots(report.id) })
+      qc.invalidateQueries({ queryKey: ['lupg', 'report-review'] })
     },
   })
 }
@@ -653,6 +673,7 @@ export function useUnlockMonthlyReport() {
       qc.invalidateQueries({
         queryKey: KEYS.monthlyAuditDashboard(report.month.slice(0, 7)),
       })
+      qc.invalidateQueries({ queryKey: ['lupg', 'report-review'] })
     },
   })
 }
@@ -756,14 +777,12 @@ export function useUpsertSensusCell() {
 export function useUpsertSensusCellForReport() {
   const qc = useQueryClient()
   return useMutation({
+    mutationKey: REPORT_CONFIRMATION_INPUT,
     mutationFn: sensusSvc.upsertSensusCellForReport,
     onSuccess: (row, input) => {
       qc.invalidateQueries({ queryKey: KEYS.sensus(row.kelompok_id) })
-      qc.invalidateQueries({
-        queryKey: KEYS.monthlyReport(input.monthlyReportId),
-      })
       qc.invalidateQueries({ queryKey: KEYS.desaSensusTotals })
-      qc.invalidateQueries({ queryKey: ['lupg', 'monthly-audit-dashboard'] })
+      return invalidateMonthlyReport(qc, input.monthlyReportId)
     },
   })
 }
@@ -895,21 +914,25 @@ export function useUpsertShodaqoh() {
   })
 }
 
-export function useUpsertShodaqohMonth() {
+export function useUpsertShodaqohMonth(kelompokId: string, month: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: shodaqohSvc.upsertShodaqohMonth,
-    onSuccess: (row, input) => {
-      qc.invalidateQueries({ queryKey: KEYS.shodaqoh(row.monthly_report_id) })
-      invalidateMonthlyReport(qc, row.monthly_report_id)
-      qc.invalidateQueries({
-        queryKey: KEYS.shodaqohYearly(
-          input.kelompok_id,
-          parseInt(input.month.slice(0, 4), 10)
-        ),
-      })
-      qc.invalidateQueries({ queryKey: ['lupg', 'monthly-reports'] })
-    },
+    scope: { id: `lupg-shodaqoh:${kelompokId}:${month}` },
+    onSuccess: (row, input) =>
+      Promise.all([
+        qc.invalidateQueries({
+          queryKey: KEYS.shodaqoh(row.monthly_report_id),
+        }),
+        invalidateMonthlyReport(qc, row.monthly_report_id),
+        qc.invalidateQueries({
+          queryKey: KEYS.shodaqohYearly(
+            input.kelompok_id,
+            Number(input.month.slice(0, 4))
+          ),
+        }),
+        qc.invalidateQueries({ queryKey: ['lupg', 'monthly-reports'] }),
+      ]),
   })
 }
 
@@ -1512,15 +1535,37 @@ export function useUpsertProgramMonth(scopeId?: string) {
   return useMutation({
     mutationFn: programsSvc.upsertProgramMonth,
     scope: scopeId ? { id: scopeId } : undefined,
-    onSuccess: (row, vars) => {
-      const year = parseInt(vars.month.slice(0, 4), 10)
-      qc.invalidateQueries({ queryKey: ['lupg', 'monthly-reports'] })
-      invalidateMonthlyReport(qc, row.monthly_report_id)
-      return qc.invalidateQueries({
-        queryKey: PROGRAM_YEARLY_KEY(vars.kelompok_id, year),
-      })
-    },
+    onSuccess: (row, vars) =>
+      invalidateProgramMonth(qc, row.monthly_report_id, vars),
   })
+}
+
+export function useSaveProgramMonthFields(scopeId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: programsSvc.saveProgramMonthFields,
+    scope: { id: scopeId },
+    onSuccess: (row, vars) =>
+      invalidateProgramMonth(qc, row.monthly_report_id, vars),
+  })
+}
+
+function invalidateProgramMonth(
+  qc: QueryClient,
+  reportId: string,
+  vars: { kelompok_id: string; month: string }
+) {
+  const year = Number(vars.month.slice(0, 4))
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: ['lupg', 'monthly-reports'] }),
+    invalidateMonthlyReport(qc, reportId),
+    qc.invalidateQueries({
+      queryKey: PROGRAM_YEARLY_KEY(vars.kelompok_id, year),
+    }),
+    qc.invalidateQueries({ queryKey: ['lupg', 'programs-yearly-desa', year] }),
+    qc.invalidateQueries({ queryKey: KEYS.programReports(reportId) }),
+    qc.invalidateQueries({ queryKey: ['lupg', 'recap', 'programs'] }),
+  ])
 }
 
 // ============== Matrix (R2) ==============
@@ -1571,7 +1616,7 @@ export function useSaveMetricMonth(kelompokId: string, month: string) {
           }
         })
         qc.invalidateQueries({ queryKey: KEYS.metricReports(report.id) })
-        invalidateMonthlyReport(qc, report.id)
+        await invalidateMonthlyReport(qc, report.id)
       }
       qc.invalidateQueries({ queryKey: matrixKey })
       qc.invalidateQueries({
@@ -1581,6 +1626,7 @@ export function useSaveMetricMonth(kelompokId: string, month: string) {
         queryKey: ['lupg', 'metrics-yearly-desa', year],
       })
       qc.invalidateQueries({ queryKey: ['lupg', 'monthly-reports'] })
+      qc.invalidateQueries({ queryKey: ['lupg', 'recap', 'metrics'] })
     },
   })
 }

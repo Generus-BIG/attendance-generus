@@ -4,7 +4,6 @@ import { Loader2 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
 import { type Role } from '@/lib/rbac'
 import { supabase } from '@/lib/supabase'
-import { PROGRAM_ORDER } from '../../constants'
 import {
   useAllPrograms,
   useYearlyProgramData,
@@ -16,31 +15,14 @@ import {
   getQuarterStartMonthKey,
   type Quarter,
 } from '../../programs/utils/editability'
-import { type MonthlyReportRow, type ProgramDefinitionRow } from '../../types'
+import { type MonthlyReportRow } from '../../types'
 import { ProgramSectionCard } from '../components/program-section-card'
 import { SectionHeading } from '../components/section-heading'
+import { selectReportPrograms } from '../utils/program-summary'
 
 interface Props {
   report: MonthlyReportRow
   readOnly?: boolean
-}
-
-// eslint-disable-next-line react-refresh/only-export-components
-export function selectReportPrograms(programs: ProgramDefinitionRow[]) {
-  const visible = programs.filter(
-    (program) => program.active || program.code === 'SHOLAT_ACR'
-  )
-  const byCode = new Map(visible.map((program) => [program.code, program]))
-  return [
-    ...PROGRAM_ORDER.flatMap((code) => {
-      const program = byCode.get(code)
-      return program ? [program] : []
-    }),
-    ...visible.filter(
-      (program) =>
-        !PROGRAM_ORDER.includes(program.code as (typeof PROGRAM_ORDER)[number])
-    ),
-  ]
 }
 
 export function ProgramTrackerSection({ report, readOnly = false }: Props) {

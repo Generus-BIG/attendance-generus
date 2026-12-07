@@ -48,9 +48,7 @@ export async function listYearlyMatrixData(
   }
 }
 
-export async function saveMetricMonth(
-  input: SaveMetricMonthInput
-): Promise<{
+export async function saveMetricMonth(input: SaveMetricMonthInput): Promise<{
   report: MonthlyReportRow
   metric: MetricReportRow | null
 } | null> {
@@ -92,9 +90,6 @@ export async function saveMetricMonth(
         monthly_report_id: report.id,
         metric_code,
         current_value,
-        prev_value: null,
-        denominator: null,
-        notes: null,
       },
       { onConflict: 'monthly_report_id,metric_code' }
     )

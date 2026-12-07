@@ -1,12 +1,12 @@
-import { createViteTestServer } from '../../../../../scripts/vite-test-server.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { createViteTestServer } from '../../../../../scripts/vite-test-server.mjs'
 
 test('report programs retain inactive GMSU and exclude other inactive definitions', async () => {
   const vite = await createViteTestServer()
   try {
     const { selectReportPrograms } = await vite.ssrLoadModule(
-      '/src/features/lupg/monthly-reports/sections/program-tracker-section.tsx'
+      '/src/features/lupg/monthly-reports/utils/program-summary.ts'
     )
     const programs = [
       { code: 'CUSTOM', active: true },
