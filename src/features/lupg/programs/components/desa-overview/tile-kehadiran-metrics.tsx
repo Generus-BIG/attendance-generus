@@ -145,7 +145,7 @@ function AttendancePanel({
 
 export function TileKehadiranMetrics({ generus, piket }: Props) {
   return (
-    <section className='flex h-full flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-5'>
+    <section className='analytics-attendance flex h-full flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-5'>
       <Tabs defaultValue='kehadiran'>
         <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
           <div>

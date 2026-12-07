@@ -96,7 +96,7 @@ export function ProgramQuarterlyBody({
           )
           return (
             <ProgramEditableRow
-              key={`card-${q}`}
+              key={`${kelompokId}:${quarterKey}`}
               rowLabel={QUARTER_LABEL[q]}
               kelompokId={kelompokId}
               monthKey={quarterKey}
@@ -144,7 +144,7 @@ export function ProgramQuarterlyBody({
               )
               return (
                 <ProgramEditableRow
-                  key={q}
+                  key={`${kelompokId}:${quarterKey}`}
                   rowLabel={QUARTER_LABEL[q]}
                   kelompokId={kelompokId}
                   monthKey={quarterKey}

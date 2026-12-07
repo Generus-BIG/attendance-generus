@@ -64,7 +64,7 @@ function Chip({
 
 export function DesaKPIStrip({ summary }: Props) {
   return (
-    <div className='grid grid-cols-2 divide-y rounded-lg border bg-card @md/desa:grid-cols-3 @2xl/desa:grid-cols-6 @2xl/desa:divide-y-0'>
+    <div className='analytics-kpis grid grid-cols-2 divide-y rounded-lg border bg-card @md/desa:grid-cols-3 @2xl/desa:grid-cols-6 @2xl/desa:divide-y-0'>
       <Chip
         label='Rata-rata Desa'
         value={summary.desaAvg != null ? `${summary.desaAvg}%` : '—'}

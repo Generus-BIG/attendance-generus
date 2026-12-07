@@ -1,10 +1,7 @@
-import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 import { PresentationPlayer } from './player'
-import { loadPrivatePresentationData } from './private-presentation-data'
-import { buildSlides } from './slides'
+import { usePrivateDeck } from './use-private-deck'
 
 interface Props {
   monthKey: string
@@ -35,13 +32,9 @@ function PresentationLoader({
   kelompokFilter,
   onExit,
 }: Props & { onExit: () => void }) {
-  const query = useQuery({
-    queryKey: ['lupg', 'private-presentation', monthKey, kelompokFilter],
-    queryFn: () =>
-      loadPrivatePresentationData({ monthKey, kelompokId: kelompokFilter }),
-  })
+  const deck = usePrivateDeck(monthKey, kelompokFilter)
+  const { query, slides, selectedData } = deck
   const data = query.data
-  const slides = useMemo(() => (data ? buildSlides(data) : []), [data])
 
   if (query.isError) {
     return (
@@ -68,15 +61,20 @@ function PresentationLoader({
   return (
     <PresentationPlayer
       monthKey={monthKey}
+      key={JSON.stringify([monthKey, kelompokFilter])}
+      deck={deck}
       slides={slides}
       isLoading={query.isLoading}
       onExit={onExit}
       onExport={
-        data
-          ? async (palette, onProgress) => {
+        data && selectedData
+          ? async (palette, onProgress, fullDeck) => {
               const { exportPresentationPptx } =
                 await import('./pptx/export-presentation-pptx')
-              return exportPresentationPptx(data, { palette, onProgress })
+              return exportPresentationPptx(fullDeck ? data : selectedData, {
+                palette,
+                onProgress,
+              })
             }
           : undefined
       }

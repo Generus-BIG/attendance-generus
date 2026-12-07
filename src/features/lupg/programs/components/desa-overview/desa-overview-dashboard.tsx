@@ -35,7 +35,7 @@ export function DesaOverviewDashboard({
   )
 
   return (
-    <div className='@container/desa flex flex-col gap-3'>
+    <div className='analytics-overview @container/desa flex flex-col gap-3'>
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <div>
           <div className='text-xs font-medium tracking-wide text-muted-foreground uppercase'>
@@ -56,7 +56,7 @@ export function DesaOverviewDashboard({
       <div
         aria-live='polite'
         aria-busy={false}
-        className='grid auto-rows-[minmax(120px,auto)] grid-cols-1 gap-3 @md/desa:grid-cols-6 @3xl/desa:grid-cols-12'
+        className='analytics-tiles grid auto-rows-[minmax(120px,auto)] grid-cols-1 gap-3 @md/desa:grid-cols-6 @3xl/desa:grid-cols-12'
       >
         <div className='@md/desa:col-span-6 @3xl/desa:col-span-8'>
           <TileHeroTrend

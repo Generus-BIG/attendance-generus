@@ -28,7 +28,7 @@ const fixture = {
     signedUrl: '',
   })),
 }
-// Captured by running the unmodified web buildSlides before loader extraction.
+// Desa ordering and stable identities, including both documentation pages.
 const desaKeys = [
   'cover',
   'status',
@@ -58,8 +58,8 @@ const desaKeys = [
   'character-target-recap-GPN',
   'mustin-a',
   'mustin-b',
-  'dokumentasi-0',
-  'dokumentasi-1',
+  'dokumentasi-1-2',
+  'dokumentasi-3',
   'closing',
 ]
 
@@ -398,8 +398,8 @@ test('private surfaces and public player share export capability', () => {
   assert.match(player, /onExport &&/)
   assert.match(player, /<PptxExportControl/)
   assert.match(picker, /<PptxExportControl/)
-  assert.match(picker, /loadPrivatePresentationData/)
-  assert.match(route, /loadPrivatePresentationData/)
+  assert.match(picker, /usePrivateDeck/)
+  assert.match(route, /usePrivateDeck/)
   assert.match(route, /onExport=.*data/s)
   assert.match(publicPage, /onExport=/)
   assert.match(publicPage, /exportPresentationPptx/)

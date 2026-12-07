@@ -30,6 +30,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { type PrivateDeck } from '../recap/presentation/use-private-deck'
 import { firstDayOfMonth, formatMonthLabel } from '../utils/month-utils'
 
 type PresentationShareRow =
@@ -45,6 +46,7 @@ interface PresentationShare {
 }
 
 interface PresentationShareCardProps {
+  deck: PrivateDeck
   monthKey: string
   kelompokId?: string
   scopeLabel: string
@@ -90,15 +92,20 @@ async function saveShareActive(
   monthKey: string,
   kelompokId: string | undefined,
   current: PresentationShare | null,
-  isActive: boolean
+  isActive: boolean,
+  selectedKeys?: string[]
 ): Promise<PresentationShare> {
   if (current) {
-    const { data, error } = await supabase
+    let request = supabase
       .from('lupg_presentation_shares')
-      .update({ is_active: isActive })
+      .update(
+        selectedKeys
+          ? { selected_slide_keys: selectedKeys }
+          : { is_active: isActive }
+      )
       .eq('id', current.id)
-      .select('*')
-      .single()
+    if (selectedKeys) request = request.eq('is_active', true)
+    const { data, error } = await request.select('*').single()
 
     if (error) throw error
     return mapShare(data as PresentationShareRow)
@@ -110,6 +117,7 @@ async function saveShareActive(
       month: firstDayOfMonth(monthKey),
       kelompok_id: kelompokId ?? null,
       is_active: isActive,
+      selected_slide_keys: selectedKeys,
     })
     .select('*')
     .single()
@@ -130,6 +138,7 @@ async function rotateShare(id: string): Promise<PresentationShare> {
 }
 
 export function PresentationShareCard({
+  deck,
   monthKey,
   kelompokId,
   scopeLabel,
@@ -155,13 +164,21 @@ export function PresentationShareCard({
     mutationFn: ({
       isActive,
       current,
+      selectedKeys,
       target,
     }: {
       isActive: boolean
       current: PresentationShare | null
+      selectedKeys?: string[]
       target: PresentationShareTarget
     }) =>
-      saveShareActive(target.monthKey, target.kelompokId, current, isActive),
+      saveShareActive(
+        target.monthKey,
+        target.kelompokId,
+        current,
+        isActive,
+        selectedKeys
+      ),
     onMutate: async ({ isActive, current, target }) => {
       await queryClient.cancelQueries({ queryKey: target.queryKey })
       const previous =
@@ -193,7 +210,7 @@ export function PresentationShareCard({
       queryClient.setQueryData(variables.target.queryKey, saved)
       toast.success(
         saved.isActive
-          ? 'Link presentasi sekarang aktif.'
+          ? 'Pengaturan link presentasi tersimpan.'
           : 'Link presentasi dinonaktifkan.'
       )
     },
@@ -220,10 +237,11 @@ export function PresentationShareCard({
       : ''
   const busy = saveMutation.isPending || rotateMutation.isPending
   const canUseLink = Boolean(share?.isActive && publicUrl)
-  const saveActive = (isActive: boolean) =>
+  const saveActive = (isActive: boolean, updateSelection = false) =>
     saveMutation.mutate({
       isActive,
       current: share?.id === 'pending' ? null : share,
+      selectedKeys: updateSelection || !share ? deck.selected : undefined,
       target,
     })
 
@@ -279,13 +297,22 @@ export function PresentationShareCard({
                   if (isActive && !share?.isActive) setPublishDialogOpen(true)
                   else saveActive(false)
                 }}
-                disabled={!enabled || busy}
+                disabled={!enabled || busy || (!share && !deck.selected.length)}
                 aria-label='Aktifkan sharing presentasi'
                 className='h-7 w-12 [&_[data-slot=switch-thumb]]:size-5 [&_[data-slot=switch-thumb]]:transition-transform [&_[data-slot=switch-thumb]]:duration-200 [&_[data-slot=switch-thumb]]:ease-[cubic-bezier(0.23,1,0.32,1)] [&_[data-slot=switch-thumb][data-state=checked]]:translate-x-6'
               />
             )}
           </div>
 
+          {share?.isActive && (
+            <Button
+              variant='outline'
+              disabled={busy || !deck.selected.length}
+              onClick={() => setPublishDialogOpen(true)}
+            >
+              Bagikan slide terpilih
+            </Button>
+          )}
           <div className='space-y-2'>
             <Label htmlFor='presentation-share-url'>URL publik</Label>
             <Input
@@ -340,10 +367,19 @@ export function PresentationShareCard({
       <AlertDialog open={publishDialogOpen} onOpenChange={setPublishDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Publikasikan presentasi?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {share?.isActive
+                ? 'Perbarui slide yang dibagikan?'
+                : 'Publikasikan presentasi?'}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               Presentasi {scopeLabel} untuk {formatMonthLabel(monthKey)} dapat
-              dibuka oleh siapa pun yang memiliki link.
+              dibuka oleh siapa pun yang memiliki link.{' '}
+              {(!share || share.isActive) &&
+                `Link ini akan menampilkan ${deck.slides.length} dari ${deck.totalSlides} slide.`}
+              {share &&
+                !share.isActive &&
+                'Pilihan yang terakhir dibagikan akan digunakan kembali.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -354,11 +390,13 @@ export function PresentationShareCard({
               disabled={saveMutation.isPending}
               onClick={(event) => {
                 event.preventDefault()
-                saveActive(true)
+                saveActive(true, Boolean(share?.isActive))
                 setPublishDialogOpen(false)
               }}
             >
-              Publikasikan
+              {share?.isActive
+                ? 'Perbarui slide yang dibagikan'
+                : 'Publikasikan'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

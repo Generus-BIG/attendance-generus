@@ -53,7 +53,7 @@ export function TileHeroTrend({
   const currentLabel = formatMonthLabel(currentMonthKey)
 
   return (
-    <div className='flex h-full flex-col justify-between p-4 @3xl/desa:p-6'>
+    <div className='analytics-hero flex h-full flex-col justify-between p-4 @3xl/desa:p-6'>
       <div>
         <div className='text-sm font-medium text-muted-foreground'>
           Rata² Desa — {currentLabel}

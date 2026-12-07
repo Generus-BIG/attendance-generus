@@ -58,14 +58,18 @@ const SHORT_MONTH_LABELS = [
   'DES',
 ] as const
 
+type MetricSeries = Record<string, Record<string, number>>
+
 interface ValueLookups {
+  metricSeries?: MetricSeries
   reportsByMonthAndKelompok: Map<string, Map<string, MonthlyReportRow>>
   metricByReport: Map<string, Map<string, MetricReportRow>>
 }
 
 function buildLookups(
   yearlyMonthlyReports: MonthlyReportRow[],
-  yearlyMetricReports: MetricReportRow[]
+  yearlyMetricReports: MetricReportRow[],
+  metricSeries?: MetricSeries
 ): ValueLookups {
   const reportsByMonthAndKelompok = new Map<
     string,
@@ -89,7 +93,7 @@ function buildLookups(
     }
     inner.set(mr.monthly_report_id, mr)
   }
-  return { reportsByMonthAndKelompok, metricByReport }
+  return { reportsByMonthAndKelompok, metricByReport, metricSeries }
 }
 
 function getMonthValue(
@@ -99,6 +103,8 @@ function getMonthValue(
   kelompokFilter: string | undefined,
   lookups: ValueLookups
 ): number | null {
+  if (lookups.metricSeries)
+    return lookups.metricSeries[monthKey]?.[metricCode] ?? null
   const reportsForMonth = lookups.reportsByMonthAndKelompok.get(monthKey)
   if (!reportsForMonth || reportsForMonth.size === 0) return null
   const metricMap = lookups.metricByReport.get(metricCode)
@@ -675,6 +681,7 @@ interface RenderMetricsTableArgs {
   metricReports: MetricReportRow[]
   yearlyMonthlyReports: MonthlyReportRow[]
   yearlyMetricReports: MetricReportRow[]
+  metricSeries?: MetricSeries
   slideNumber: number
   totalSlides: number
 }
@@ -722,7 +729,11 @@ export function renderMetricsTableSlide(args: RenderMetricsTableArgs): Slide {
 
   const year = parseInt(monthKey.slice(0, 4), 10)
   const monthKeys = allMonthKeysForYear(year)
-  const lookups = buildLookups(yearlyMonthlyReports, yearlyMetricReports)
+  const lookups = buildLookups(
+    yearlyMonthlyReports,
+    yearlyMetricReports,
+    args.metricSeries
+  )
 
   // Build per-row data: for each kategori, kehadiran row + piket row (12 monthly values + RATA²)
   interface MetricRow {
@@ -809,6 +820,7 @@ interface RenderMetricsCompareArgs {
   metrics: MetricDefinitionRow[]
   yearlyMonthlyReports: MonthlyReportRow[]
   yearlyMetricReports: MetricReportRow[]
+  metricSeries?: MetricSeries
   slideNumber: number
   totalSlides: number
 }
@@ -831,7 +843,11 @@ export function renderMetricsCompareSlide(
     totalSlides: _totalSlides,
   } = args
 
-  const lookups = buildLookups(yearlyMonthlyReports, yearlyMetricReports)
+  const lookups = buildLookups(
+    yearlyMonthlyReports,
+    yearlyMetricReports,
+    args.metricSeries
+  )
   const monthKeys = lastNMonthKeys(monthKey, monthsBack)
   const monthLabels = monthKeys.map((mk) =>
     monthNameFromKey(mk).slice(0, 3).toUpperCase()
@@ -960,6 +976,7 @@ interface RenderMetricsAggregateArgs {
   metrics: MetricDefinitionRow[]
   yearlyMonthlyReports: MonthlyReportRow[]
   yearlyMetricReports: MetricReportRow[]
+  metricSeries?: MetricSeries
   slideNumber: number
   totalSlides: number
 }
@@ -984,9 +1001,14 @@ export function renderMetricsAggregateSlide(
   const monthLabels = monthKeys.map((mk) =>
     monthNameFromKey(mk).slice(0, 3).toUpperCase()
   )
-  const lookups = buildLookups(yearlyMonthlyReports, yearlyMetricReports)
+  const lookups = buildLookups(
+    yearlyMonthlyReports,
+    yearlyMetricReports,
+    args.metricSeries
+  )
 
   const generusValues = monthKeys.map((mk) => {
+    if (args.metricSeries) return args.metricSeries[mk]?.generus ?? null
     const perKat = KATEGORI_ORDER.map((kat) =>
       getMonthValue(
         KATEGORI_TO_KEHADIRAN[kat],
@@ -1000,6 +1022,7 @@ export function renderMetricsAggregateSlide(
   })
 
   const piketValues = monthKeys.map((mk) => {
+    if (args.metricSeries) return args.metricSeries[mk]?.piket ?? null
     const perKat = KATEGORI_ORDER.map((kat) =>
       getMonthValue(
         KATEGORI_TO_PIKET[kat],

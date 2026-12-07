@@ -27,6 +27,7 @@ import {
   isMonthEditable,
   monthNameFromKey,
 } from '../utils/editability'
+import { getTurbaProgressByMonth, TURBA_GPN } from '../utils/turba-progress'
 import { ProgramEditableRow } from './program-editable-row'
 
 function notesHeaderLabel(programCode: string): string {
@@ -90,39 +91,58 @@ export function ProgramMonthlyBody({
     return m
   }, [programReports, program.code])
 
+  const isTurba = program.code === TURBA_GPN
+  const turbaProgressByMonth = useMemo(
+    () =>
+      isTurba
+        ? getTurbaProgressByMonth(year, reportByMonthKey, programRowByReportId)
+        : undefined,
+    [isTurba, year, reportByMonthKey, programRowByReportId]
+  )
+
+  const renderMonth = (monthKey: string, layout: 'row' | 'card') => {
+    const report = reportByMonthKey.get(monthKey)
+    const row = report ? programRowByReportId.get(report.id) : undefined
+    const progress = turbaProgressByMonth?.get(monthKey)
+    const editability = isMonthEditable(
+      monthKey,
+      currentMonthKey,
+      report,
+      userRole,
+      userOwnsKelompok
+    )
+
+    return (
+      <ProgramEditableRow
+        key={`${kelompokId}:${monthKey}`}
+        rowLabel={monthNameFromKey(monthKey)}
+        kelompokId={kelompokId}
+        monthKey={monthKey}
+        programCode={program.code}
+        existing={row}
+        editability={editability}
+        layout={layout}
+        turbaProgress={
+          progress && monthKey > currentMonthKey && !row ? null : progress
+        }
+      />
+    )
+  }
+
   return (
     <div className='flex flex-col gap-3'>
       {/* Mobile: stacked cards */}
       <div className='flex flex-col gap-2 md:hidden'>
-        {pastAndCurrent.map((mk) => {
-          const report = reportByMonthKey.get(mk)
-          const row = report ? programRowByReportId.get(report.id) : undefined
-          const editability = isMonthEditable(
-            mk,
-            currentMonthKey,
-            report,
-            userRole,
-            userOwnsKelompok
-          )
-          return (
-            <ProgramEditableRow
-              key={`card-${mk}`}
-              rowLabel={monthNameFromKey(mk)}
-              kelompokId={kelompokId}
-              monthKey={mk}
-              programCode={program.code}
-              existing={row}
-              editability={editability}
-              layout='card'
-            />
-          )
-        })}
+        {pastAndCurrent.map((monthKey) => renderMonth(monthKey, 'card'))}
         {future.length > 0 && (
           <button
             type='button'
             onClick={() => setShowFuture((v) => !v)}
             aria-expanded={showFuture}
-            className='flex w-full items-center justify-center gap-2 rounded-md border border-dashed py-2 text-xs text-muted-foreground transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+            className={cn(
+              'flex w-full items-center justify-center gap-2 rounded-md border border-dashed py-2 text-xs text-muted-foreground transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+              isTurba && 'min-h-11'
+            )}
           >
             <ChevronRight
               className={cn(
@@ -135,79 +155,53 @@ export function ProgramMonthlyBody({
               : `Tampilkan ${future.length} bulan mendatang`}
           </button>
         )}
-        {showFuture &&
-          future.map((mk) => {
-            const report = reportByMonthKey.get(mk)
-            const row = report ? programRowByReportId.get(report.id) : undefined
-            const editability = isMonthEditable(
-              mk,
-              currentMonthKey,
-              report,
-              userRole,
-              userOwnsKelompok
-            )
-            return (
-              <ProgramEditableRow
-                key={`card-${mk}`}
-                rowLabel={monthNameFromKey(mk)}
-                kelompokId={kelompokId}
-                monthKey={mk}
-                programCode={program.code}
-                existing={row}
-                editability={editability}
-                layout='card'
-              />
-            )
-          })}
+        {showFuture && future.map((monthKey) => renderMonth(monthKey, 'card'))}
       </div>
 
       {/* Desktop: full table */}
       <div className='hidden overflow-x-auto md:block'>
-        <Table className='min-w-[52rem] border-separate border-spacing-0 overflow-hidden rounded-lg border tabular-nums [&_td:not(:last-child)]:border-r [&_th:not(:last-child)]:border-r'>
+        <Table
+          className={cn(
+            'border-separate border-spacing-0 overflow-hidden rounded-lg border tabular-nums [&_td:not(:last-child)]:border-r [&_th:not(:last-child)]:border-r',
+            isTurba ? 'min-w-[44rem] table-fixed' : 'min-w-[52rem]'
+          )}
+        >
           <TableHeader>
             <TableRow>
-              <TableHead className={cn(HEAD, 'w-36')}>Bulan</TableHead>
-              <TableHead className={cn(HEAD, 'w-32 text-right')}>Sensus</TableHead>
-              <TableHead className={cn(HEAD, 'w-32 text-right')}>
+              <TableHead className={cn(HEAD, isTurba ? 'w-32' : 'w-36')}>
+                Bulan
+              </TableHead>
+              <TableHead
+                className={cn(HEAD, 'text-right', isTurba ? 'w-24' : 'w-32')}
+              >
+                Sensus
+              </TableHead>
+              <TableHead
+                className={cn(HEAD, 'text-right', isTurba ? 'w-24' : 'w-32')}
+              >
                 Realisasi
               </TableHead>
-              <TableHead className={cn(HEAD, 'w-28 text-right')}>
+              <TableHead
+                className={cn(HEAD, 'text-right', isTurba ? 'w-20' : 'w-28')}
+              >
                 Capaian
               </TableHead>
-              <TableHead className={cn(HEAD, 'min-w-72')}>
+              {isTurba && (
+                <TableHead className={cn(HEAD, 'w-28 text-right')}>
+                  Persentase
+                </TableHead>
+              )}
+              <TableHead className={cn(HEAD, !isTurba && 'min-w-72')}>
                 {notesHeaderLabel(program.code)}
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className='[&_tr:last-child_td]:border-b-0'>
-            {pastAndCurrent.map((mk) => {
-              const report = reportByMonthKey.get(mk)
-              const row = report
-                ? programRowByReportId.get(report.id)
-                : undefined
-              const editability = isMonthEditable(
-                mk,
-                currentMonthKey,
-                report,
-                userRole,
-                userOwnsKelompok
-              )
-              return (
-                <ProgramEditableRow
-                  key={mk}
-                  rowLabel={monthNameFromKey(mk)}
-                  kelompokId={kelompokId}
-                  monthKey={mk}
-                  programCode={program.code}
-                  existing={row}
-                  editability={editability}
-                />
-              )
-            })}
+            {pastAndCurrent.map((monthKey) => renderMonth(monthKey, 'row'))}
 
             {future.length > 0 && (
               <TableRow className='hover:bg-transparent'>
-                <TableCell colSpan={5} className='border-b p-0'>
+                <TableCell colSpan={isTurba ? 6 : 5} className='border-b p-0'>
                   <button
                     type='button'
                     onClick={() => setShowFuture((v) => !v)}
@@ -230,30 +224,7 @@ export function ProgramMonthlyBody({
             )}
 
             {showFuture &&
-              future.map((mk) => {
-                const report = reportByMonthKey.get(mk)
-                const row = report
-                  ? programRowByReportId.get(report.id)
-                  : undefined
-                const editability = isMonthEditable(
-                  mk,
-                  currentMonthKey,
-                  report,
-                  userRole,
-                  userOwnsKelompok
-                )
-                return (
-                  <ProgramEditableRow
-                    key={mk}
-                    rowLabel={monthNameFromKey(mk)}
-                    kelompokId={kelompokId}
-                    monthKey={mk}
-                    programCode={program.code}
-                    existing={row}
-                    editability={editability}
-                    />
-                )
-              })}
+              future.map((monthKey) => renderMonth(monthKey, 'row'))}
           </TableBody>
         </Table>
       </div>
