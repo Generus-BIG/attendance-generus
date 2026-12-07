@@ -1499,6 +1499,7 @@ export type Database = {
           id: string
           is_khusus: boolean
           name: string
+          sensus_sync_reverted_at: string | null
           status_active: boolean | null
         }
         ComputedFields: never
@@ -1512,6 +1513,7 @@ export type Database = {
           id?: string
           is_khusus?: boolean
           name: string
+          sensus_sync_reverted_at?: string | null
           status_active?: boolean | null
         }
         Update: {
@@ -1524,6 +1526,7 @@ export type Database = {
           id?: string
           is_khusus?: boolean
           name?: string
+          sensus_sync_reverted_at?: string | null
           status_active?: boolean | null
         }
         Relationships: [
@@ -1704,7 +1707,9 @@ export type Database = {
       }
       sensus_sync_runs: {
         Row: {
+          conflict_count: number
           created_at: string
+          duplicate_count: number
           error: string | null
           id: string
           mode: string
@@ -1715,7 +1720,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          conflict_count?: number
           created_at?: string
+          duplicate_count?: number
           error?: string | null
           id?: string
           mode: string
@@ -1725,7 +1732,9 @@ export type Database = {
           triggered_by?: string | null
         }
         Update: {
+          conflict_count?: number
           created_at?: string
+          duplicate_count?: number
           error?: string | null
           id?: string
           mode?: string
@@ -1979,6 +1988,7 @@ export type Database = {
         }
       }
       normalize_participant_name: { Args: { input: string }; Returns: string }
+      preview_sensus_sync_revert: { Args: { p_run_id: string }; Returns: Json }
       promote_eligible_gpn: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -1997,6 +2007,7 @@ export type Database = {
         }
         Returns: string
       }
+      revert_sensus_sync_run: { Args: { p_run_id: string }; Returns: Json }
       rotate_lupg_presentation_share: {
         Args: { p_share_id: string }
         Returns: {

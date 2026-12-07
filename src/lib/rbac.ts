@@ -137,8 +137,7 @@ export const ROUTE_ACCESS: Record<string, Role[]> = {
   '/admin/forms/create': ['super_admin', 'admin'],
   '/admin/dashboard-sharing': ['super_admin', 'admin'],
   '/admin/lupg/dashboard': ['super_admin', 'admin'],
-  // Note: /admin/lupg/reports (the list) redirects admin/super_admin to the dashboard
-  // at the route-component level (see routes/admin/lupg/reports/index.tsx beforeLoad).
+  '/admin/lupg/reports': ['super_admin', 'admin', 'team_manager'],
   // The $monthlyReportId detail page stays accessible to all three roles so admins
   // can click through to individual reports from the dashboard.
   // More specific entry must come before /admin/lupg/recap so longest-prefix

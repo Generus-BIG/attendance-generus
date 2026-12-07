@@ -52,6 +52,7 @@ import {
   useUpdateMustinTemplate,
 } from '../hooks/use-lupg-queries'
 import { type MustinTemplateRow } from '../types'
+import { mustinPlaceholder } from '../utils/mustin-placeholder'
 
 const templateSchema = z.object({
   code: z
@@ -409,9 +410,8 @@ function TemplateFormDialog({ open, onOpenChange, editing }: FormDialogProps) {
                     />
                   </FormControl>
                   <FormDescription className='text-xs'>
-                    Satu baris = satu sub-item. Ditampilkan sebagai bullet a, b,
-                    c... di bawah label. Biarkan kosong jika topik tidak punya
-                    sub-bullet.
+                    Tulis satu subtopik per baris. Subtopik tampil berurutan di
+                    bawah label.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -427,7 +427,10 @@ function TemplateFormDialog({ open, onOpenChange, editing }: FormDialogProps) {
                     <Textarea
                       {...field}
                       rows={3}
-                      placeholder='Tulis temuan untuk: a. ACR — ...; b. APR — ...'
+                      placeholder={mustinPlaceholder(
+                        'Monitoring 29 Karakter Generus',
+                        ['ACR', 'APR']
+                      )}
                     />
                   </FormControl>
                   <FormDescription className='text-xs'>

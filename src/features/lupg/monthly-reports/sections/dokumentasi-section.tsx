@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import {
   useActivityPhotos,
   useActivityPhotoSignedUrls,
@@ -244,7 +244,7 @@ export function DokumentasiSection({ report, readOnly }: Props) {
     <>
       <section
         id='section-dokumentasi'
-        className='flex scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6'
+        className='@container/documentation flex min-w-0 scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6'
       >
         <SectionHeading
           kicker='Dokumentasi Kegiatan'
@@ -318,7 +318,7 @@ export function DokumentasiSection({ report, readOnly }: Props) {
 
         {/* Gallery grid */}
         {photos.length > 0 && (
-          <div className='grid grid-cols-2 gap-3 sm:grid-cols-3'>
+          <div className='grid grid-cols-1 gap-3 @min-[19rem]/documentation:grid-cols-2 @min-[44rem]/documentation:grid-cols-3'>
             {photos.map((photo, i) => {
               const isSelected = selectedIdSet.has(photo.id)
               const isDragging = i === draggedIndex
@@ -389,18 +389,19 @@ export function DokumentasiSection({ report, readOnly }: Props) {
 
                   {readOnly ? (
                     photo.caption && (
-                      <p className='line-clamp-2 text-xs text-muted-foreground'>
+                      <p className='line-clamp-2 text-xs whitespace-pre-wrap text-muted-foreground'>
                         {photo.caption}
                       </p>
                     )
                   ) : (
-                    <Input
+                    <Textarea
                       placeholder='Tambah keterangan...'
                       defaultValue={photo.caption ?? ''}
                       key={`${photo.id}-${photo.caption}`}
                       onBlur={(e) => handleCaptionBlur(photo, e.target.value)}
                       disabled={isSelectMode}
-                      className='h-7 text-xs'
+                      rows={1}
+                      className='min-h-8 text-xs'
                       onClick={(e) => e.stopPropagation()}
                     />
                   )}
@@ -490,7 +491,7 @@ export function DokumentasiSection({ report, readOnly }: Props) {
               {/* Caption overlay */}
               {photos[lightboxIndex].caption && (
                 <div className='absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-6 pt-8 pb-4'>
-                  <p className='text-center text-sm text-white/90'>
+                  <p className='text-center text-sm whitespace-pre-wrap text-white/90'>
                     {photos[lightboxIndex].caption}
                   </p>
                 </div>

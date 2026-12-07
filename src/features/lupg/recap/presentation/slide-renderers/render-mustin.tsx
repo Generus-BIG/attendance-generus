@@ -28,6 +28,11 @@ interface SlideArgs {
 
 const DEFAULT_AUTO_SCROLL_SPEED = 15
 
+function hasMustinText(value: string | null | undefined): boolean {
+  const text = value?.trim()
+  return !!text && !/^(?:\(kosong\)|null)$/i.test(text)
+}
+
 function sortNotes(
   notes: MustinNoteRow[],
   templateByCode: Map<string, MustinTemplateRow>
@@ -46,69 +51,48 @@ function NoteItem({ note, index }: { note: MustinNoteRow; index: number }) {
 
   return (
     <AnimateItem
-      className='flex gap-3 rounded-xl border p-4'
+      className='flex items-start gap-4 rounded-lg border px-5 py-4'
       style={{ borderColor: p.rule }}
     >
       <div
         data-mustin-number
-        className='shrink-0 pt-px'
+        className='min-w-8 shrink-0 text-sm font-semibold tabular-nums'
         style={{
           fontFamily: p.fontMono,
-          fontSize: 'clamp(0.875rem, 1.1vw, 1.25rem)',
-          fontWeight: 600,
           color: p.muted,
-          letterSpacing: '0.1em',
-          minWidth: '2.5em',
         }}
       >
         {String(index + 1).padStart(2, '0')}
       </div>
-      <div className='flex min-w-0 flex-1 flex-col gap-3'>
-        <section>
-          <p
-            style={{
-              color: p.muted,
-              fontSize: 'clamp(0.625rem, 0.8vw, 0.75rem)',
-              fontWeight: 700,
-              letterSpacing: '0.14em',
-            }}
-          >
-            PEMBAHASAN
-          </p>
-          <p
-            className='mt-1 whitespace-pre-wrap'
-            data-mustin-topic
-            style={{
-              color: p.ink,
-              fontSize: 'clamp(0.875rem, 1.1vw, 1.25rem)',
-              fontWeight: 700,
-            }}
-          >
-            {note.pokok_masalah}
-          </p>
-        </section>
-        <section>
-          <p
-            style={{
-              color: p.muted,
-              fontSize: 'clamp(0.625rem, 0.8vw, 0.75rem)',
-              fontWeight: 700,
-              letterSpacing: '0.14em',
-            }}
-          >
-            KEPUTUSAN / RENCANA
-          </p>
-          <p
-            className='mt-1 whitespace-pre-wrap'
-            data-mustin-decision
-            style={{
-              color: p.ink,
-              fontSize: 'clamp(0.875rem, 1.1vw, 1.25rem)',
-            }}
-          >
-            {note.keputusan_rencana || '(kosong)'}
-          </p>
-        </section>
+      <div className='grid min-w-0 flex-1 gap-3 group-data-[mustin-wide]/mustin:grid-cols-[minmax(0,1fr)_minmax(0,2.25fr)] group-data-[mustin-wide]/mustin:gap-x-8'>
+        {hasMustinText(note.pokok_masalah) && (
+          <section className='min-w-0 only:col-span-full'>
+            <p className='text-xs font-semibold' style={{ color: p.muted }}>
+              Pembahasan
+            </p>
+            <p
+              className='mt-1 max-w-[75ch] text-lg leading-snug font-semibold wrap-anywhere whitespace-pre-wrap'
+              data-mustin-topic
+              style={{ color: p.ink }}
+            >
+              {note.pokok_masalah}
+            </p>
+          </section>
+        )}
+        {hasMustinText(note.keputusan_rencana) && (
+          <section className='min-w-0 only:col-span-full'>
+            <p className='text-xs font-semibold' style={{ color: p.muted }}>
+              Keputusan / Rencana
+            </p>
+            <p
+              className='mt-1 max-w-[75ch] text-base leading-normal wrap-anywhere whitespace-pre-wrap'
+              data-mustin-decision
+              style={{ color: p.ink }}
+            >
+              {note.keputusan_rencana}
+            </p>
+          </section>
+        )}
       </div>
     </AnimateItem>
   )
@@ -123,27 +107,23 @@ function MustinAttendance({ report }: { report?: MonthlyReportRow }) {
   ] as const
 
   return (
-    <div
-      className='mb-3 inline-flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 self-start rounded-lg border px-3 py-2 text-sm'
+    <dl
+      className='mb-4 grid shrink-0 grid-cols-3 rounded-lg border py-3 text-base'
       style={{ borderColor: p.rule }}
     >
       {values.map(([label, value, suffix], index) => (
         <div
           key={label}
-          className={
-            index === 0
-              ? 'flex items-baseline gap-1.5'
-              : 'flex items-baseline gap-1.5 border-l pl-4'
-          }
+          className={`flex items-baseline gap-3 px-5 whitespace-nowrap${index ? 'border-l' : ''}`}
           style={{ borderColor: p.rule }}
         >
-          <span style={{ color: p.muted }}>{label}</span>
-          <strong className='tabular-nums' style={{ color: p.ink }}>
+          <dt style={{ color: p.muted }}>{label}</dt>
+          <dd className='font-semibold tabular-nums' style={{ color: p.ink }}>
             {value === null || value === undefined ? '—' : `${value}${suffix}`}
-          </strong>
+          </dd>
         </div>
       ))}
-    </div>
+    </dl>
   )
 }
 
@@ -227,7 +207,7 @@ function MustinContent({
         <MustinAttendance report={report} />
         <div
           data-mustin-columns
-          className='grid min-h-0 flex-1 grid-cols-2 gap-5'
+          className='group/mustin grid min-h-0 flex-1 grid-cols-2 gap-5'
         >
           <div data-mustin-column className='flex min-h-0 flex-col gap-3'>
             {notes.length ? (
@@ -337,7 +317,12 @@ export function renderMustinSlide(args: SlideArgs): Slide {
   const report = reports.find((item) => item.kelompok_id === kelompok.id)
   const notes = sortNotes(
     report
-      ? mustinRows.filter((note) => note.monthly_report_id === report.id)
+      ? mustinRows.filter(
+          (note) =>
+            note.monthly_report_id === report.id &&
+            (hasMustinText(note.keputusan_rencana) ||
+              (!note.template_code && hasMustinText(note.pokok_masalah)))
+        )
       : [],
     templateByCode
   )

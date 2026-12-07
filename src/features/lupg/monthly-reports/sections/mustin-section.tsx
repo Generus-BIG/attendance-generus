@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Plus, Trash2, Loader2, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -19,6 +19,7 @@ import {
   type MustinNoteRow,
   type MustinTemplateRow,
 } from '../../types'
+import { mustinPlaceholder } from '../../utils/mustin-placeholder'
 import { SectionHeading } from '../components/section-heading'
 
 interface Props {
@@ -29,125 +30,6 @@ interface Props {
 function subItemsArray(value: MustinTemplateRow['sub_items']): string[] {
   if (!Array.isArray(value)) return []
   return value.filter((v): v is string => typeof v === 'string')
-}
-
-// 3-level bullet list (Notion/Word-style visual markers).
-// Level 0 = •, Level 1 = ◦, Level 2 = ▪
-// 4-space indent per level so nesting is visually distinct in the textarea.
-const LIST_INDENTS = ['', '    ', '        '] as const
-const LEVEL_MARKERS = ['•', '◦', '▪'] as const
-const BULLET_RE = /^(\s*)([•◦▪\-*])\s(.*)$/
-
-function levelFromIndent(indent: string): 0 | 1 | 2 {
-  if (indent.length >= 8) return 2
-  if (indent.length >= 4) return 1
-  return 0
-}
-
-function markerForLevel(level: 0 | 1 | 2): string {
-  return LEVEL_MARKERS[level]
-}
-
-function buildBulletPrefix(level: 0 | 1 | 2): string {
-  return `${LIST_INDENTS[level]}${markerForLevel(level)} `
-}
-
-function handleSmartListKeyDown(
-  e: KeyboardEvent<HTMLTextAreaElement>,
-  setValue: (v: string) => void
-) {
-  if (e.nativeEvent.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
-  if (e.key !== 'Enter' && e.key !== 'Tab' && e.key !== ' ') return
-  if (e.key === 'Enter' && e.shiftKey) return
-
-  const ta = e.currentTarget
-  const { value, selectionStart, selectionEnd } = ta
-  if (selectionStart !== selectionEnd) return
-
-  const lineStart = value.lastIndexOf('\n', selectionStart - 1) + 1
-  const lineEndIdx = value.indexOf('\n', selectionStart)
-  const lineEnd = lineEndIdx === -1 ? value.length : lineEndIdx
-  const currentLine = value.slice(lineStart, lineEnd)
-  const cursorInLine = selectionStart - lineStart
-
-  const insertAtCursor = (insert: string) => {
-    const next =
-      value.slice(0, selectionStart) + insert + value.slice(selectionEnd)
-    const cursor = selectionStart + insert.length
-    setValue(next)
-    requestAnimationFrame(() => ta.setSelectionRange(cursor, cursor))
-  }
-
-  const replaceLine = (newLine: string, cursorOffsetFromLineStart: number) => {
-    const next = value.slice(0, lineStart) + newLine + value.slice(lineEnd)
-    const cursor = lineStart + cursorOffsetFromLineStart
-    setValue(next)
-    requestAnimationFrame(() => ta.setSelectionRange(cursor, cursor))
-  }
-
-  const exitList = () => {
-    const next = value.slice(0, lineStart) + '\n' + value.slice(lineEnd)
-    const cursor = lineStart + 1
-    setValue(next)
-    requestAnimationFrame(() => ta.setSelectionRange(cursor, cursor))
-  }
-
-  // Space after a lone `-` or `*` at the start of a line → transform to `• `
-  if (e.key === ' ') {
-    if ((currentLine === '-' || currentLine === '*') && cursorInLine === 1) {
-      e.preventDefault()
-      replaceLine('• ', 2)
-    }
-    return
-  }
-
-  const bullet = currentLine.match(BULLET_RE)
-
-  if (e.key === 'Enter') {
-    if (!bullet) return
-    const [, indent, marker, content] = bullet
-    const prefixLen = indent.length + marker.length + 1
-    // Empty bullet → exit list
-    if (content.length === 0 && cursorInLine === prefixLen) {
-      e.preventDefault()
-      exitList()
-      return
-    }
-    e.preventDefault()
-    // Normalize ASCII `-` / `*` to the unicode marker for the current level
-    const level = levelFromIndent(indent)
-    const normalizedMarker =
-      marker === '-' || marker === '*' ? markerForLevel(level) : marker
-    insertAtCursor(`\n${indent}${normalizedMarker} `)
-    return
-  }
-
-  // Tab / Shift+Tab — cycles levels: • → ◦ → ▪
-  if (!bullet) return // non-list line: default Tab (focus change)
-  const dir = e.shiftKey ? -1 : 1
-  const [, indent, , content] = bullet
-  const currentLevel = levelFromIndent(indent)
-  const newLevel = Math.max(0, Math.min(2, currentLevel + dir)) as 0 | 1 | 2
-  if (newLevel === currentLevel) {
-    e.preventDefault()
-    return
-  }
-  e.preventDefault()
-  const prefix = buildBulletPrefix(newLevel)
-  const newLine = `${prefix}${content}`
-  const delta = newLine.length - currentLine.length
-  const newCursorInLine = Math.max(prefix.length, cursorInLine + delta)
-  replaceLine(newLine, newCursorInLine)
-}
-
-function defaultPlaceholder(template: MustinTemplateRow): string {
-  const subs = subItemsArray(template.sub_items)
-  if (subs.length === 0) {
-    return `Tulis temuan / keputusan untuk ${template.label}...`
-  }
-  const letters = 'abcdefghijklmnop'
-  const lines = subs.map((s, i) => `${letters[i] ?? '-'}. ${s} — ...`)
-  return `Tulis temuan untuk:\n${lines.join('\n')}`
 }
 
 function MustinAttendanceFields({ report, readOnly }: Props) {
@@ -196,7 +78,7 @@ function MustinAttendanceFields({ report, readOnly }: Props) {
   }
 
   return (
-    <div className='grid gap-3 rounded-md border bg-muted/20 p-3 sm:grid-cols-3'>
+    <div className='grid gap-3 rounded-md border bg-muted/20 p-3 @min-[32rem]/mustin:grid-cols-3'>
       <div className='space-y-1'>
         <Label htmlFor='mustin-attendance-kk'>Kehadiran (KK)</Label>
         <Input
@@ -338,7 +220,7 @@ export function MustinSection({ report, readOnly }: Props) {
   return (
     <section
       id='section-mustin'
-      className='flex scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6'
+      className='@container/mustin flex min-w-0 scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6'
     >
       <SectionHeading
         kicker='Resume Mustin'
@@ -521,15 +403,17 @@ function MustinTemplateRowDraft({
   }
 
   return (
-    <div className='grid gap-3 rounded-md border p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'>
+    <div className='grid min-w-0 gap-3 rounded-md border p-3 @min-[39rem]/mustin:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'>
       <div className='flex flex-col rounded-md border bg-muted/30 p-3'>
         <div className='text-sm font-semibold tracking-wide uppercase'>
           {template.label}
         </div>
         {subs.length > 0 && (
-          <ol className='mt-2 list-[lower-alpha] pl-5 text-xs leading-relaxed text-muted-foreground'>
+          <ol className='mt-2 list-[lower-alpha] ps-5 text-xs leading-relaxed text-muted-foreground'>
             {subs.map((s) => (
-              <li key={s}>{s}</li>
+              <li key={s} className='ps-1.5'>
+                {s}
+              </li>
             ))}
           </ol>
         )}
@@ -551,19 +435,19 @@ function MustinTemplateRowDraft({
           )}
         </div>
         <Textarea
+          indentLists
           defaultValue={note.keputusan_rencana}
           onChange={(e) => {
             keputusan.current = e.target.value
           }}
-          onKeyDown={(e) =>
-            handleSmartListKeyDown(e, (value) => {
-              keputusan.current = value
-            })
-          }
           onBlur={save}
           disabled={readOnly}
           rows={6}
-          placeholder={template.placeholder ?? defaultPlaceholder(template)}
+          placeholder={mustinPlaceholder(
+            template.label,
+            subs,
+            template.placeholder
+          )}
           className='h-full resize-y'
         />
       </div>
@@ -628,10 +512,10 @@ function MustinFreeRowDraft({ note, monthlyReportId, readOnly }: FreeRowProps) {
   }
 
   return (
-    <div className='grid gap-3 rounded-md border p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'>
+    <div className='grid min-w-0 gap-3 rounded-md border p-3 @min-[39rem]/mustin:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'>
       <div className='flex flex-col gap-1'>
         <Label className='text-xs'>Pokok Masalah</Label>
-        <Input
+        <Textarea
           defaultValue={note.pokok_masalah}
           onChange={(e) => {
             pokokMasalah.current = e.target.value
@@ -639,6 +523,8 @@ function MustinFreeRowDraft({ note, monthlyReportId, readOnly }: FreeRowProps) {
           onBlur={save}
           disabled={readOnly}
           placeholder='Judul pembahasan...'
+          rows={1}
+          className='min-h-10'
         />
       </div>
       <div className='flex flex-col gap-1'>
@@ -658,15 +544,11 @@ function MustinFreeRowDraft({ note, monthlyReportId, readOnly }: FreeRowProps) {
           )}
         </div>
         <Textarea
+          indentLists
           defaultValue={note.keputusan_rencana}
           onChange={(e) => {
             keputusan.current = e.target.value
           }}
-          onKeyDown={(e) =>
-            handleSmartListKeyDown(e, (value) => {
-              keputusan.current = value
-            })
-          }
           onBlur={save}
           disabled={readOnly}
           rows={4}

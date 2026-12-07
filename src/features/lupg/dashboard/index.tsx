@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { Route } from '@/routes/admin/lupg/dashboard'
-import { Loader2 } from 'lucide-react'
+import { ArrowRight, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { type Role } from '@/lib/rbac'
-import { supabase } from '@/lib/supabase'
+import { Button } from '@/components/ui/button'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
@@ -21,6 +21,7 @@ import {
   useMonthlyAuditDashboard,
   useMonthlyReports,
 } from '../hooks/use-lupg-queries'
+import { fetchKelompokList } from '../services/report-batches.service'
 import {
   firstDayOfMonth,
   formatMonthLabel,
@@ -38,15 +39,7 @@ export function LupgDashboard() {
 
   const { data: kelompokOptions = [] } = useQuery({
     queryKey: ['lookup_values', 'GROUP'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('lookup_values')
-        .select('id, value')
-        .eq('type', 'GROUP')
-        .order('value')
-      if (error) throw error
-      return data as { id: string; value: string }[]
-    },
+    queryFn: fetchKelompokList,
   })
 
   const { data: reports = [], isLoading } = useMonthlyReports({
@@ -130,11 +123,20 @@ export function LupgDashboard() {
         </div>
 
         <div className='flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between'>
-          <MonthPickerSelect
-            value={activeMonth}
-            onChange={handleMonthChange}
-            className='w-[200px]'
-          />
+          <div className='flex flex-wrap items-center gap-2'>
+            <MonthPickerSelect
+              value={activeMonth}
+              onChange={handleMonthChange}
+              className='w-[200px]'
+            />
+            {canViewAudit && (
+              <Button asChild>
+                <Link to='/admin/lupg/reports' search={{ month: activeMonth }}>
+                  Kelola Laporan <ArrowRight aria-hidden='true' />
+                </Link>
+              </Button>
+            )}
+          </div>
           {!isLoading && kelompokOptions.length > 0 && (
             <SummaryStrip
               total={summary.total}

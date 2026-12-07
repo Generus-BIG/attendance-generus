@@ -7,6 +7,7 @@ import {
   mapKategori,
   keepRow,
   matchRow,
+  prepareSourceRows,
 } from './logic.ts'
 
 describe('sensus sync logic', () => {
@@ -144,5 +145,44 @@ describe('sensus sync logic', () => {
     )
     assert.equal(reordered.confidence, 'similar')
     assert.equal(reordered.participantId, null)
+  })
+})
+
+describe('sensus source validation', () => {
+  const row = (group: string, name: string, birth = '01-03-2010', category = 'AR') =>
+    ['1', group, '', name, 'L', birth, '', category, '', 'Aktif']
+
+  it('blocks a roster copied to five groups even when a unique extra row exists', () => {
+    const groups = ['BIG 1', 'BIG 2', 'Cakra', 'Limo', 'Meruyung']
+    const snapshot = groups.flatMap((group) => [
+      row(group, 'Contoh Satu'),
+      row(group, 'Contoh Dua', ''),
+    ])
+    const prepared = prepareSourceRows([...snapshot, row('BIG 1', 'Lain Sendiri')])
+    assert.match(prepared.error ?? '', /2 of 3 identities/)
+    assert.equal(prepared.conflictCount, 10)
+  })
+
+  it('collapses repeated copies in one group and preserves distinct birth dates', () => {
+    const prepared = prepareSourceRows([
+      row('BIG 1', 'Nama Sama'),
+      row('big1', '  Nama   Sama '),
+      row('Cakra', 'Nama Sama', '02-03-2010'),
+    ])
+    assert.equal(prepared.error, null)
+    assert.equal(prepared.duplicateCount, 1)
+    assert.equal(prepared.rows.length, 2)
+  })
+
+  it('allows an otherwise clean snapshot while skipping ambiguous identities', () => {
+    const prepared = prepareSourceRows([
+      row('BIG 1', 'Nama Ambigu'),
+      row('Limo', 'Nama Ambigu'),
+      row('Meruyung', 'Nama Jelas'),
+      row('Cakra', 'Nama Lain'),
+    ])
+    assert.equal(prepared.error, null)
+    assert.equal(prepared.conflictCount, 2)
+    assert.deepEqual(prepared.rows.map((value) => value.name), ['Nama Jelas', 'Nama Lain'])
   })
 })

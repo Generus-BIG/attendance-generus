@@ -29,9 +29,16 @@ import { SectionHeading } from '../components/section-heading'
 
 interface Props {
   report: MonthlyReportRow
+  readOnly?: boolean
+  variant?: 'report' | 'review'
 }
 
-export function SensusPreviewSection({ report }: Props) {
+export function SensusPreviewSection({
+  report,
+  readOnly = false,
+  variant = 'report',
+}: Props) {
+  const isReview = variant === 'review'
   const isSubmitted = report.status === 'submitted'
   const { data: masterRows = [] } = useSensus(
     isSubmitted ? undefined : report.kelompok_id
@@ -86,17 +93,19 @@ export function SensusPreviewSection({ report }: Props) {
       <SectionHeading
         kicker='Sensus Generus'
         description={
-          isSubmitted
-            ? 'Snapshot sensus saat laporan disubmit.'
-            : 'Isi kategori manual di sini; perubahan langsung tersinkron ke Sensus Generus.'
+          isReview
+            ? undefined
+            : isSubmitted
+              ? 'Snapshot sensus saat laporan disubmit.'
+              : 'Isi kategori manual di sini; perubahan langsung tersinkron ke Sensus Generus.'
         }
         action={
-          <Link to='/admin/participants'>
-            <Button variant='outline' size='sm' className='w-full'>
+          <Button asChild variant='outline' size='sm' className='w-full'>
+            <Link to='/admin/participants'>
               <Users className='size-4' aria-hidden='true' />
               Manage Sensus
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         }
       />
       <div className='overflow-x-auto'>
@@ -118,13 +127,15 @@ export function SensusPreviewSection({ report }: Props) {
                 cells.find((cell) => cell.code === code && cell.gender === 'P')
                   ?.count ?? 0
               const isDerived = DERIVED_SENSUS_CATEGORIES.has(code)
+              const recordedL = isReview && !isDerived ? byCell[`${code}_L`] : l
+              const recordedP = isReview && !isDerived ? byCell[`${code}_P`] : p
               return (
                 <TableRow key={code}>
                   <TableCell className='font-medium'>
                     {CATEGORY_LABELS[code]}
                   </TableCell>
                   <TableCell className='text-right'>
-                    {isSubmitted || isDerived ? (
+                    {readOnly || isSubmitted || isDerived ? (
                       <span
                         className={
                           isDerived
@@ -132,20 +143,20 @@ export function SensusPreviewSection({ report }: Props) {
                             : 'tabular-nums'
                         }
                       >
-                        {l}
+                        {recordedL ?? '—'}
                       </span>
                     ) : (
                       <SensusInput
-                        key={l}
+                        key={recordedL ?? 'empty'}
                         monthlyReportId={report.id}
                         code={code}
                         gender='L'
-                        initial={l}
+                        initial={recordedL}
                       />
                     )}
                   </TableCell>
                   <TableCell className='text-right'>
-                    {isSubmitted || isDerived ? (
+                    {readOnly || isSubmitted || isDerived ? (
                       <span
                         className={
                           isDerived
@@ -153,15 +164,15 @@ export function SensusPreviewSection({ report }: Props) {
                             : 'tabular-nums'
                         }
                       >
-                        {p}
+                        {recordedP ?? '—'}
                       </span>
                     ) : (
                       <SensusInput
-                        key={p}
+                        key={recordedP ?? 'empty'}
                         monthlyReportId={report.id}
                         code={code}
                         gender='P'
-                        initial={p}
+                        initial={recordedP}
                       />
                     )}
                   </TableCell>
@@ -192,7 +203,7 @@ export function SensusPreviewSection({ report }: Props) {
           </TableBody>
         </Table>
       </div>
-      {!isSubmitted && cells.every((cell) => cell.count === 0) && (
+      {!isReview && !isSubmitted && cells.every((cell) => cell.count === 0) && (
         <div className='flex items-start gap-2 rounded-md border border-dashed p-4 text-sm text-muted-foreground'>
           <AlertTriangle className='mt-0.5 size-4 shrink-0 text-yellow-500' />
           Isi angka sensus manual untuk mulai.
@@ -211,15 +222,16 @@ function SensusInput({
   monthlyReportId: string
   code: CategoryCode
   gender: SensusGender
-  initial: number
+  initial: number | undefined
 }) {
-  const [value, setValue] = useState(initial.toString())
+  const [value, setValue] = useState(() => initial?.toString() ?? '')
   const upsert = useUpsertSensusCellForReport()
 
   const save = () => {
+    if (initial === undefined && value.trim() === '') return
     const count = Number(value)
     if (!Number.isInteger(count) || count < 0) {
-      setValue(initial.toString())
+      setValue(initial?.toString() ?? '')
       return
     }
     if (count === initial) return
@@ -230,7 +242,7 @@ function SensusInput({
           toast.error(
             error instanceof Error ? error.message : 'Gagal menyimpan'
           )
-          setValue(initial.toString())
+          setValue(initial?.toString() ?? '')
         },
       }
     )

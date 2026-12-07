@@ -3,12 +3,12 @@ import { Check, Loader2, MessageSquareText, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import {
   useActiveCharacterMonitoringActivities,
@@ -28,6 +28,7 @@ import {
   CHARACTER_STATUS_META,
   normalizeCharacterStatus,
   sortCharacterActivities,
+  statusBadgeClassName,
   type CharacterMonitoringStatus,
 } from '../../utils/character-monitoring'
 import { SectionHeading } from '../components/section-heading'
@@ -77,11 +78,11 @@ export function CharacterMonitoringSection({ report, readOnly }: Props) {
   return (
     <section
       id='section-character-monitoring'
-      className='flex scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6'
+      className='flex min-w-0 scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6'
     >
       <SectionHeading
         kicker='Penerapan 29 Karakter'
-        description={`${filledCount}/${activities.length} konteks telah dinilai. Penilaian kosong tetap dianggap Belum dinilai.`}
+        description={`${filledCount}/${activities.length} konteks telah dinilai.`}
         status={
           activities.length === 0 || filledCount === 0
             ? 'empty'
@@ -91,9 +92,7 @@ export function CharacterMonitoringSection({ report, readOnly }: Props) {
         }
       />
       <div className='flex flex-wrap gap-x-3 gap-y-1 rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground'>
-        <span className='font-medium text-foreground'>
-          Konversi presentasi:
-        </span>
+        <span className='font-medium text-foreground'>Konversi presentasi</span>
         {CHARACTER_STATUS_CODES.map((status) => (
           <span key={status}>
             {CHARACTER_STATUS_META[status].label}{' '}
@@ -126,7 +125,10 @@ export function CharacterMonitoringSection({ report, readOnly }: Props) {
             ).length
 
             return (
-              <div key={level} className='overflow-hidden rounded-lg border'>
+              <div
+                key={level}
+                className='@container/character min-w-0 overflow-hidden rounded-lg border'
+              >
                 <div className='flex flex-wrap items-center justify-between gap-2 bg-muted/30 px-3 py-2'>
                   <div className='flex items-baseline gap-2'>
                     <h4 className='text-sm font-semibold tracking-tight'>
@@ -387,11 +389,13 @@ function CharacterMonitoringRow({
     save({ status: nextStatus, notes })
   }
 
+  const savedStatus = normalizeCharacterStatus(existing?.status)
+
   return (
-    <div className='grid gap-3 px-3 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(25rem,34rem)] lg:items-start'>
+    <div className='grid min-w-0 gap-3 px-3 py-4 @min-[49rem]/character:grid-cols-[minmax(14rem,1fr)_minmax(28rem,1.6fr)] @min-[49rem]/character:items-start'>
       <div className='min-w-0'>
         <div className='flex flex-wrap items-center gap-2'>
-          <span className='font-mono text-[0.6875rem] tracking-[0.12em] text-muted-foreground uppercase'>
+          <span className='min-w-0 font-mono text-[0.6875rem] tracking-[0.12em] wrap-anywhere text-muted-foreground uppercase'>
             {activity.activity_code}
           </span>
           {saveStatus === 'saving' ? (
@@ -408,96 +412,115 @@ function CharacterMonitoringRow({
         <p className='mt-1 text-sm leading-6 font-medium wrap-break-word whitespace-normal'>
           {activity.activity_label}
         </p>
-        {!status ? (
+        {!readOnly && !status ? (
           <p className='mt-1 text-xs text-muted-foreground'>Belum dinilai</p>
         ) : null}
       </div>
 
-      <div className='flex min-w-0 flex-col gap-2'>
-        <ToggleGroup
-          type='single'
-          value={status ?? ''}
-          onValueChange={handleStatusChange}
-          disabled={readOnly || upsert.isPending}
-          variant='outline'
-          spacing={1}
-          className='grid w-full grid-cols-2 sm:grid-cols-5'
-        >
-          {CHARACTER_STATUS_CODES.map((code) => (
-            <ToggleGroupItem
-              key={code}
-              value={code}
-              aria-label={`${CHARACTER_STATUS_META[code].label} ${CHARACTER_STATUS_META[code].percent}%`}
-              title={`${CHARACTER_STATUS_META[code].label} · ${CHARACTER_STATUS_META[code].percent}%`}
-              className={cn(
-                'min-h-12 w-full px-2 py-2 text-center text-xs leading-tight whitespace-normal transition-[color,background-color,border-color,box-shadow]',
-                CHARACTER_STATUS_META[code].optionClassName,
-                code === 'established' && 'col-span-2 sm:col-span-1'
-              )}
-            >
-              {CHARACTER_STATUS_META[code].label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+      {readOnly ? (
+        <div className='flex min-w-0 flex-col items-start gap-2'>
+          {savedStatus ? (
+            <span className={statusBadgeClassName(savedStatus)}>
+              {CHARACTER_STATUS_META[savedStatus].label}
+            </span>
+          ) : (
+            <span className='text-xs text-muted-foreground'>Belum dinilai</span>
+          )}
+          {existing?.notes?.trim() && (
+            <p className='text-sm wrap-break-word whitespace-pre-wrap text-muted-foreground'>
+              {existing.notes}
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className='flex min-w-0 flex-col gap-2'>
+          <ToggleGroup
+            type='single'
+            value={status ?? ''}
+            onValueChange={handleStatusChange}
+            disabled={readOnly || upsert.isPending}
+            variant='outline'
+            spacing={1}
+            className='grid w-full grid-cols-2 @min-[33rem]/character:grid-cols-5'
+          >
+            {CHARACTER_STATUS_CODES.map((code) => (
+              <ToggleGroupItem
+                key={code}
+                value={code}
+                aria-label={`${CHARACTER_STATUS_META[code].label} ${CHARACTER_STATUS_META[code].percent}%`}
+                title={`${CHARACTER_STATUS_META[code].label} · ${CHARACTER_STATUS_META[code].percent}%`}
+                className={cn(
+                  'min-h-12 w-full px-2 py-2 text-center text-xs leading-tight whitespace-normal transition-[color,background-color,border-color,box-shadow]',
+                  CHARACTER_STATUS_META[code].optionClassName,
+                  code === 'established' &&
+                    'col-span-2 @min-[33rem]/character:col-span-1'
+                )}
+              >
+                {CHARACTER_STATUS_META[code].label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
 
-        {notesVisible ? (
-          <div className='flex min-w-0 flex-col gap-1'>
-            <div className='flex min-w-0 items-center gap-2'>
-              <Input
-                value={notes}
-                onChange={(event) => {
-                  setNotes(event.target.value)
-                  if (event.target.value.trim()) setShowNoteError(false)
-                }}
-                onBlur={() => save({ status, notes })}
-                disabled={readOnly || upsert.isPending}
-                required={status === 'needs_guidance'}
-                aria-invalid={showNoteError}
-                placeholder={
-                  status === 'needs_guidance'
-                    ? 'Catatan pembinaan (wajib)'
-                    : 'Catatan singkat'
-                }
-                className='min-h-10 min-w-0 flex-1 text-xs'
-              />
-              {!readOnly && status !== 'needs_guidance' ? (
-                <Button
-                  type='button'
-                  variant='ghost'
-                  size='icon'
-                  className='size-10 shrink-0'
-                  disabled={upsert.isPending}
-                  onClick={() => {
-                    setNotes('')
-                    save({ status, notes: '' })
-                    setNotesVisible(false)
+          {notesVisible ? (
+            <div className='flex min-w-0 flex-col gap-1'>
+              <div className='flex min-w-0 items-center gap-2'>
+                <Textarea
+                  value={notes}
+                  onChange={(event) => {
+                    setNotes(event.target.value)
+                    if (event.target.value.trim()) setShowNoteError(false)
                   }}
-                  aria-label='Hapus catatan'
-                >
-                  <X />
-                </Button>
+                  onBlur={() => save({ status, notes })}
+                  disabled={readOnly || upsert.isPending}
+                  required={status === 'needs_guidance'}
+                  aria-invalid={showNoteError}
+                  rows={1}
+                  placeholder={
+                    status === 'needs_guidance'
+                      ? 'Catatan pembinaan (wajib)'
+                      : 'Catatan singkat'
+                  }
+                  className='min-h-10 min-w-0 flex-1 text-xs'
+                />
+                {!readOnly && status !== 'needs_guidance' ? (
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='icon'
+                    className='size-10 shrink-0'
+                    disabled={upsert.isPending}
+                    onClick={() => {
+                      setNotes('')
+                      save({ status, notes: '' })
+                      setNotesVisible(false)
+                    }}
+                    aria-label='Hapus catatan'
+                  >
+                    <X />
+                  </Button>
+                ) : null}
+              </div>
+              {showNoteError ? (
+                <p className='text-xs text-destructive'>
+                  Perlu Pembinaan harus disertai catatan singkat.
+                </p>
               ) : null}
             </div>
-            {showNoteError ? (
-              <p className='text-xs text-destructive'>
-                Perlu Pembinaan harus disertai catatan singkat.
-              </p>
-            ) : null}
-          </div>
-        ) : !readOnly ? (
-          <Button
-            type='button'
-            variant='ghost'
-            size='sm'
-            className='min-h-10 self-end'
-            disabled={upsert.isPending}
-            onClick={() => setNotesVisible(true)}
-          >
-            <MessageSquareText data-icon='inline-start' />
-            Add note
-          </Button>
-        ) : null}
-      </div>
+          ) : !readOnly ? (
+            <Button
+              type='button'
+              variant='ghost'
+              size='sm'
+              className='min-h-10 self-end'
+              disabled={upsert.isPending}
+              onClick={() => setNotesVisible(true)}
+            >
+              <MessageSquareText data-icon='inline-start' />
+              Add note
+            </Button>
+          ) : null}
+        </div>
+      )}
     </div>
   )
 }

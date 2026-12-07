@@ -1,13 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { parseTableRows } from './parse.ts'
-import {
-  keepRow,
-  mapKategori,
-  matchRow,
-  normalizeKelompok,
-  parseTanggalLahir,
-  type SourceRow,
-} from './logic.ts'
+import { matchRow, prepareSourceRows, type SourceRow } from './logic.ts'
 
 interface EdgeRuntime {
   env: { get(name: string): string | undefined }
@@ -34,6 +27,20 @@ interface RequestBody {
   item_ids?: unknown
 }
 
+async function readPages<T>(
+  loadPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  const pageSize = 500
+  const rows: T[] = []
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await loadPage(offset, offset + pageSize - 1)
+    if (error) throw error
+    const page = data ?? []
+    rows.push(...page)
+    if (page.length < pageSize) return rows
+  }
+}
+
 edgeRuntime.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders })
 
@@ -50,7 +57,8 @@ edgeRuntime.serve(async (req: Request) => {
     if (!authHeader?.startsWith('Bearer ')) return jsonResponse({ error: 'Unauthorized' }, 401)
 
     const token = authHeader.slice('Bearer '.length)
-    admin = createClient(supabaseUrl, serviceRoleKey)
+    const database = createClient(supabaseUrl, serviceRoleKey)
+    admin = database
     // Scheduled runs arrive from pg_cron via pg_net with a service role key
     // stored in Supabase Vault as the bearer. The vault string may differ from
     // this env key (legacy JWT vs new sb_secret format), so the vault match is
@@ -116,29 +124,35 @@ edgeRuntime.serve(async (req: Request) => {
 
     const response = await fetch(sourceUrl)
     if (!response.ok) throw new Error(`Source fetch failed: ${response.status}`)
-    const rows = parseTableRows(await response.text())
-
-    const normalized = rows.flatMap((cols) => {
-      const kelompok = normalizeKelompok(cols[1])
-      const kategori = mapKategori(cols[7])
-      const keep = keepRow(cols[9])
-      const gender = cols[4].trim().toUpperCase()
-      const name = cols[3].trim()
-      if (!kelompok || !kategori || !keep || !name || (gender !== 'L' && gender !== 'P')) return []
-      return [{ name, kelompok, gender, birth: parseTanggalLahir(cols[5]), kategori, keep }]
-    })
+    if (response.redirected && new URL(response.url).pathname === '/login.php') {
+      throw new Error('The census source redirected to its login page. Restore read access to the census source before syncing.')
+    }
+    const source = prepareSourceRows(parseTableRows(await response.text()))
+    const sourceCounts = { duplicate_count: source.duplicateCount, conflict_count: source.conflictCount }
+    if (source.error) {
+      const { error } = await admin
+        .from('sensus_sync_runs')
+        .update({ ...sourceCounts, status: 'failed', error: source.error })
+        .eq('id', currentRunId)
+      if (error) throw error
+      return jsonResponse({ error: source.error, run_id: currentRunId }, 422)
+    }
+    const normalized = source.rows
     const sourceRows: SourceRow[] = normalized.map(({ name, kelompok, gender }) => ({
       name,
       kelompok,
       gender,
     }))
 
-    const { data: participants, error: participantsError } = await admin
-      .from('participants')
-      .select(
-        'id, name, gender, birth_date, is_khusus, group:lookup_values!participants_group_id_fkey(value), category:lookup_values!participants_category_id_fkey(value)'
-      )
-    if (participantsError) throw participantsError
+    const participants = await readPages((from, to) =>
+      database.from('participants')
+        .select(
+          'id, name, gender, birth_date, is_khusus, group:lookup_values!participants_group_id_fkey(value), category:lookup_values!participants_category_id_fkey(value)',
+        )
+        .is('sensus_sync_reverted_at', null)
+        .order('id')
+        .range(from, to),
+    )
     const existing = (
       participants as unknown as Array<{
         id: string
@@ -217,7 +231,7 @@ edgeRuntime.serve(async (req: Request) => {
     }
     const { error: updateError } = await admin
       .from('sensus_sync_runs')
-      .update({ row_count: items.length })
+      .update({ row_count: items.length, ...sourceCounts })
       .eq('id', runId)
     if (updateError) throw updateError
 
@@ -225,21 +239,24 @@ edgeRuntime.serve(async (req: Request) => {
     // when the admin toggle is on. Candidate-bearing rows stay in review —
     // the DB constraint already blocks applying them unresolved.
     let autoApplied = 0
-    const { data: settings } = await admin
+    const { data: settings, error: settingsError } = await admin
       .from('sensus_sync_settings')
       .select('auto_apply_new')
       .eq('id', 1)
       .maybeSingle()
+    if (settingsError) throw settingsError
     if (settings?.auto_apply_new) {
-      const { data: newItems, error: newItemsError } = await admin
-        .from('sensus_sync_items')
-        .select('id, patch')
-        .eq('run_id', currentRunId)
-        .eq('status', 'pending')
-        .eq('confidence', 'none')
-        .is('matched_participant_id', null)
-      if (newItemsError) throw newItemsError
-      const newIds = (newItems ?? [])
+      const newItems = await readPages((from, to) =>
+        database.from('sensus_sync_items')
+          .select('id, patch')
+          .eq('run_id', currentRunId)
+          .eq('status', 'pending')
+          .eq('confidence', 'none')
+          .is('matched_participant_id', null)
+          .order('id')
+          .range(from, to),
+      )
+      const newIds = newItems
         .filter((item) => ((item.patch as { candidates?: unknown[] })?.candidates?.length ?? 0) === 0)
         .map((item) => item.id)
       if (newIds.length > 0) {
@@ -258,9 +275,11 @@ edgeRuntime.serve(async (req: Request) => {
     const { error: reconcileError } = await admin.rpc('sensus_sync_reconcile_applied')
     if (reconcileError) throw reconcileError
 
-    return jsonResponse({ run_id: runId, staged: items.length, auto_applied: autoApplied })
+    return jsonResponse({ run_id: runId, staged: items.length, auto_applied: autoApplied, ...sourceCounts })
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Internal server error'
+    const message = error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
+      ? error.message
+      : 'Internal server error'
     if (admin && runId) {
       await admin.from('sensus_sync_runs').update({ status: 'failed', error: message }).eq('id', runId)
     }

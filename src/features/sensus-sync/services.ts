@@ -1,9 +1,12 @@
+import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 
 export interface SensusSyncRun {
   id: string
   mode: 'manual' | 'cron'
   row_count: number
+  duplicate_count: number
+  conflict_count: number
   status: 'staged' | 'failed'
   error: string | null
   created_at: string
@@ -55,6 +58,12 @@ export async function stageSensusSync(): Promise<{
   const { data, error } = await supabase.functions.invoke('sensus-sync', {
     body: { action: 'stage' },
   })
+  if (error instanceof FunctionsHttpError) {
+    const body = (await error.context.json().catch(() => null)) as {
+      error?: string
+    } | null
+    if (typeof body?.error === 'string') throw new Error(body.error)
+  }
   if (error) throw error
   return data as { run_id: string; staged: number; auto_applied?: number }
 }
@@ -91,20 +100,57 @@ export async function listCronSensusRuns(): Promise<SensusSyncRun[]> {
 }
 
 export async function deleteSensusRun(runId: string): Promise<void> {
-  const { error } = await supabase.from('sensus_sync_runs').delete().eq('id', runId)
+  const { error } = await supabase
+    .from('sensus_sync_runs')
+    .delete()
+    .eq('id', runId)
   if (error) throw error
 }
 
 export async function listSensusItems(
   runId: string
 ): Promise<SensusSyncItem[]> {
-  const { data, error } = await supabase
-    .from('sensus_sync_items')
-    .select('*')
-    .eq('run_id', runId)
-    .order('source_name')
-  if (error) throw error
-  return data as unknown as SensusSyncItem[]
+  const rows: SensusSyncItem[] = []
+  const pageSize = 500
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from('sensus_sync_items')
+      .select('*')
+      .eq('run_id', runId)
+      .order('source_name')
+      .order('id')
+      .range(offset, offset + pageSize - 1)
+    if (error) throw error
+    const page = (data ?? []) as unknown as SensusSyncItem[]
+    rows.push(...page)
+    if (page.length < pageSize) return rows
+  }
+}
+
+export interface SensusSyncRevert {
+  archived: number
+  restored: number
+  reverted_at: string | null
+}
+
+export async function previewSensusSyncRevert(
+  runId: string
+): Promise<SensusSyncRevert> {
+  const { data, error } = await supabase.rpc('preview_sensus_sync_revert', {
+    p_run_id: runId,
+  })
+  if (error) throw new Error(error.message)
+  return data as SensusSyncRevert
+}
+
+export async function revertSensusSyncRun(
+  runId: string
+): Promise<SensusSyncRevert> {
+  const { data, error } = await supabase.rpc('revert_sensus_sync_run', {
+    p_run_id: runId,
+  })
+  if (error) throw new Error(error.message)
+  return data as SensusSyncRevert
 }
 
 export interface SensusSyncSettings {

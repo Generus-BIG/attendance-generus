@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <title>Textarea list regression</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <pre id="result">RUNNING</pre>
+    <script type="module">
+      import React from 'react'
+      import { createRoot } from 'react-dom/client'
+      import { Textarea } from './textarea.tsx'
+      import '/src/styles/index.css'
+
+      const h = React.createElement
+      const { promise: mounted, resolve: signalMounted } =
+        Promise.withResolvers()
+      function Example() {
+        const [value, setValue] = React.useState('9. Item')
+        const [saved, setSaved] = React.useState('')
+        React.useEffect(() => signalMounted(), [])
+        return h(
+          'div',
+          null,
+          h(Textarea, {
+            id: 'controlled',
+            value,
+            onChange: (event) => setValue(event.target.value),
+          }),
+          h('output', { id: 'state' }, value),
+          h(Textarea, {
+            id: 'uncontrolled',
+            defaultValue: 'Catatan awal\n- Catatan',
+            indentLists: true,
+            onBlur: (event) => setSaved(event.target.value),
+          }),
+          h('output', { id: 'saved' }, saved),
+          h(Textarea, { id: 'typing', 'aria-label': 'Keterangan' })
+        )
+      }
+
+      const results = document.querySelector('#result')
+      const assert = (condition, message) => {
+        if (!condition) throw new Error(message)
+      }
+      const key = (textarea, key, options) =>
+        !textarea.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key,
+            bubbles: true,
+            cancelable: true,
+            ...options,
+          })
+        )
+      const beforeInput = (textarea, inputType, options) =>
+        !textarea.dispatchEvent(
+          new InputEvent('beforeinput', {
+            inputType,
+            bubbles: true,
+            cancelable: true,
+            ...options,
+          })
+        )
+      try {
+        createRoot(document.querySelector('#root')).render(h(Example))
+        await mounted
+        const controlled = document.querySelector('#controlled')
+        const uncontrolled = document.querySelector('#uncontrolled')
+        controlled.focus()
+        controlled.setSelectionRange(7, 7)
+        const nativeCommand = document.execCommand
+        document.execCommand = () => false
+        try {
+          assert(key(controlled, 'Enter'), 'numbered item continues')
+          assert(
+            controlled.value === '9.  Item\n10.  ',
+            'number increments from 9 to 10'
+          )
+          assert(
+            document.querySelector('#state').textContent === controlled.value,
+            'React receives the fallback edit'
+          )
+        } finally {
+          document.execCommand = nativeCommand
+        }
+        assert(key(controlled, 'Enter'), 'empty numbered item ends the list')
+        assert(
+          controlled.value === '9.  Item\n' && controlled.selectionStart === 9,
+          'empty marker removed with caret on the line'
+        )
+
+        uncontrolled.focus()
+        const markerEnd = 'Catatan awal\n-'.length
+        uncontrolled.setSelectionRange(markerEnd, markerEnd)
+        assert(
+          beforeInput(uncontrolled, 'insertText', { data: ' ' }),
+          'space without keydown expands the bullet'
+        )
+        assert(
+          uncontrolled.value === 'Catatan awal\n•  Catatan' &&
+            uncontrolled.selectionStart === markerEnd + 2,
+          'dash before existing text becomes a bullet and keeps the text'
+        )
+        uncontrolled.setSelectionRange(
+          uncontrolled.value.length,
+          uncontrolled.value.length
+        )
+        assert(
+          key(uncontrolled, 'Tab') &&
+            uncontrolled.value === 'Catatan awal\n    ◦  Catatan',
+          'Mustin can indent existing bullets'
+        )
+        assert(
+          beforeInput(uncontrolled, 'insertLineBreak'),
+          'a line break without keydown continues the bullet'
+        )
+        assert(
+          uncontrolled.value === 'Catatan awal\n    ◦  Catatan\n    ◦  ',
+          'nested list keeps its marker and indent'
+        )
+        assert(
+          !beforeInput(uncontrolled, 'insertLineBreak', { isComposing: true }),
+          'IME changes stay native'
+        )
+        assert(
+          beforeInput(uncontrolled, 'insertLineBreak'),
+          'empty bullet ends the list'
+        )
+        if (!document.hasFocus()) {
+          uncontrolled.dispatchEvent(
+            new FocusEvent('focusout', { bubbles: true })
+          )
+        }
+        uncontrolled.blur()
+        await new Promise(requestAnimationFrame)
+        assert(
+          document.querySelector('#saved').textContent ===
+            'Catatan awal\n    ◦  Catatan\n',
+          'save on blur sees the edited value'
+        )
+
+        const typing = document.querySelector('#typing')
+        typing.focus()
+        typing.value = 'Catatan awal\n2.Teks yang sudah ditulis'
+        const numberEnd = 'Catatan awal\n2.'.length
+        typing.setSelectionRange(numberEnd, numberEnd)
+        assert(
+          key(typing, ' ') &&
+            typing.value === 'Catatan awal\n2.  Teks yang sudah ditulis',
+          'a number can be added before existing text on a later line'
+        )
+        typing.setSelectionRange(typing.value.length, typing.value.length)
+        assert(
+          key(typing, 'Enter') &&
+            typing.value === 'Catatan awal\n2.  Teks yang sudah ditulis\n3.  ',
+          'the new list continues from the number the user typed'
+        )
+
+        results.textContent =
+          'PASS: edit state, caret, list exit, nesting, beforeinput, IME, save on blur'
+      } catch (error) {
+        results.textContent = 'FAIL: ' + error.stack
+      }
+    </script>
+  </body>
+</html>

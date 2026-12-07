@@ -4,7 +4,6 @@ import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import {
   Table,
   TableBody,
@@ -13,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { Textarea } from '@/components/ui/textarea'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
@@ -188,7 +188,7 @@ export function PhqSummaryPage({ initialMonthKey, initialKelompokId }: Props) {
   const noteRows = data.flatMap((scope) =>
     scope.note?.notes
       ? [
-          <p key={scope.id}>
+          <p key={scope.id} className='whitespace-pre-wrap'>
             <span className='font-medium'>{nameByGroup.get(scope.id)}:</span>{' '}
             {scope.note.notes}
           </p>,
@@ -374,11 +374,13 @@ export function PhqSummaryPage({ initialMonthKey, initialKelompokId }: Props) {
                 <CardHeader>
                   <CardTitle>Catatan bulan ini</CardTitle>
                 </CardHeader>
-                <CardContent className='flex gap-2'>
-                  <Input
+                <CardContent className='flex items-start gap-2'>
+                  <Textarea
                     value={note}
                     onChange={(event) => setNote(event.target.value)}
                     placeholder='Tambahkan catatan PHQ'
+                    rows={1}
+                    className='min-h-10'
                   />
                   <Button
                     onClick={async () => {

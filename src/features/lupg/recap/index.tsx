@@ -56,13 +56,18 @@ import {
   useMonthlyReports,
 } from '../hooks/use-lupg-queries'
 import {
+  fetchKelompokList,
+  fetchReportRows,
+  fetchSensusMasterBatch,
+  fetchSensusSnapshotsBatch,
+} from '../services/report-batches.service'
+import {
   type DerivedGpnSensusRow,
   type MetricReportRow,
   type MonthlyReportRow,
   type MustinNoteRow,
   type MustinStatus,
   type MustinTemplateRow,
-  type ProgramReportRow,
   type SarprasReportRow,
   type SensusGender,
   type SensusRow,
@@ -90,28 +95,6 @@ import {
 
 // ---------- Batch fetchers (one query per section across all reports) ----------
 
-async function fetchSensusSnapshotsBatch(reportIds: string[]) {
-  if (reportIds.length === 0) return []
-  const { data, error } = await supabase
-    .from('lupg_sensus_snapshots')
-    .select('*')
-    .in('monthly_report_id', reportIds)
-  if (error) throw error
-  return (data ?? []) as SensusSnapshotRow[]
-}
-
-async function fetchSensusMasterBatch(kelompokIds: string[]) {
-  if (kelompokIds.length === 0) return []
-  const { data, error } = await supabase
-    .from('lupg_sensus')
-    .select('*')
-    .in('kelompok_id', kelompokIds)
-    .order('category_code')
-    .order('gender')
-  if (error) throw error
-  return (data ?? []) as SensusRow[]
-}
-
 async function fetchDerivedGpnSensusBatch(kelompokIds: string[]) {
   if (kelompokIds.length === 0) return []
   const { data, error } = await supabase
@@ -124,46 +107,6 @@ async function fetchDerivedGpnSensusBatch(kelompokIds: string[]) {
   return (data ?? []) as DerivedGpnSensusRow[]
 }
 
-async function fetchProgramReportsBatch(reportIds: string[]) {
-  if (reportIds.length === 0) return []
-  const { data, error } = await supabase
-    .from('lupg_program_reports')
-    .select('*')
-    .in('monthly_report_id', reportIds)
-  if (error) throw error
-  return (data ?? []) as ProgramReportRow[]
-}
-
-async function fetchMetricReportsBatch(reportIds: string[]) {
-  if (reportIds.length === 0) return []
-  const { data, error } = await supabase
-    .from('lupg_metric_reports')
-    .select('*')
-    .in('monthly_report_id', reportIds)
-  if (error) throw error
-  return (data ?? []) as MetricReportRow[]
-}
-
-async function fetchSarprasReportsBatch(reportIds: string[]) {
-  if (reportIds.length === 0) return []
-  const { data, error } = await supabase
-    .from('lupg_sarpras_reports')
-    .select('*')
-    .in('monthly_report_id', reportIds)
-  if (error) throw error
-  return (data ?? []) as SarprasReportRow[]
-}
-
-async function fetchShodaqohBatch(reportIds: string[]) {
-  if (reportIds.length === 0) return []
-  const { data, error } = await supabase
-    .from('lupg_shodaqoh')
-    .select('*')
-    .in('monthly_report_id', reportIds)
-  if (error) throw error
-  return (data ?? []) as ShodaqohRow[]
-}
-
 async function fetchMustinBatch(reportIds: string[]) {
   if (reportIds.length === 0) return []
   const { data, error } = await supabase
@@ -173,16 +116,6 @@ async function fetchMustinBatch(reportIds: string[]) {
     .order('sort_order')
   if (error) throw error
   return (data ?? []) as MustinNoteRow[]
-}
-
-async function fetchKelompokList() {
-  const { data, error } = await supabase
-    .from('lookup_values')
-    .select('id, value')
-    .eq('type', 'GROUP')
-    .order('value')
-  if (error) throw error
-  return (data ?? []) as { id: string; value: string }[]
 }
 
 interface RecapSearch {
@@ -277,7 +210,7 @@ export function RekapDesa() {
           windowReportIdsKey,
           windowReportIds,
         ] as const,
-        queryFn: () => fetchProgramReportsBatch(windowReportIds),
+        queryFn: () => fetchReportRows('lupg_program_reports', windowReportIds),
         enabled: windowReportIds.length > 0,
       },
       {
@@ -289,7 +222,7 @@ export function RekapDesa() {
           reportIdsKey,
           reportIds,
         ] as const,
-        queryFn: () => fetchMetricReportsBatch(reportIds),
+        queryFn: () => fetchReportRows('lupg_metric_reports', reportIds),
         enabled: reportIds.length > 0,
       },
       {
@@ -301,7 +234,7 @@ export function RekapDesa() {
           reportIdsKey,
           reportIds,
         ] as const,
-        queryFn: () => fetchSarprasReportsBatch(reportIds),
+        queryFn: () => fetchReportRows('lupg_sarpras_reports', reportIds),
         enabled: reportIds.length > 0,
       },
       {
@@ -313,7 +246,7 @@ export function RekapDesa() {
           reportIdsKey,
           reportIds,
         ] as const,
-        queryFn: () => fetchShodaqohBatch(reportIds),
+        queryFn: () => fetchReportRows('lupg_shodaqoh', reportIds),
         enabled: reportIds.length > 0,
       },
       {

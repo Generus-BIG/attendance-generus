@@ -1,6 +1,11 @@
 import { supabase } from '@/lib/supabase'
-import { ensureMonthlyReport } from '../services/monthly-report.service'
+import {
+  ensureMonthlyReport,
+  getMonthlyReport,
+} from '../services/monthly-report.service'
 import { type MonthlyReportRow, type ProgramReportRow } from '../types'
+import { isReportMonthAvailable } from '../utils/month-utils'
+import { type NikahClusterExtras, parseNikahClusterExtras } from './types'
 
 export interface YearlyProgramData {
   /** All monthly reports for this kelompok within the year (0..12 rows). */
@@ -97,4 +102,123 @@ export async function upsertProgramMonth(
     .single()
   if (error) throw error
   return data as ProgramReportRow
+}
+
+export type SaveProgramMonthFieldsInput = Pick<
+  UpsertProgramMonthInput,
+  'kelompok_id' | 'month' | 'program_code'
+> & {
+  inheritedDenominator?: number
+  changes: Partial<
+    Pick<UpsertProgramMonthInput, 'denominator' | 'count_this_month' | 'notes'>
+  > & {
+    extras?: Partial<NikahClusterExtras>
+  }
+}
+
+export async function saveProgramMonthFields(
+  input: SaveProgramMonthFieldsInput
+): Promise<ProgramReportRow> {
+  const { kelompok_id, month, program_code, changes, inheritedDenominator } =
+    input
+  const parent = await getMonthlyReport(kelompok_id, month)
+  if (!parent || parent.locked || !isReportMonthAvailable(month)) {
+    throw new Error('Laporan periode ini belum tersedia atau terkunci.')
+  }
+
+  const { data, error } = await supabase
+    .from('lupg_program_reports')
+    .select('*')
+    .eq('monthly_report_id', parent.id)
+    .eq('program_code', program_code)
+    .maybeSingle()
+  if (error) throw error
+  const existing = data as ProgramReportRow | null
+  const useInheritedDenominator =
+    program_code === 'TURBA_GPN' &&
+    changes.count_this_month !== undefined &&
+    changes.denominator === undefined &&
+    !existing?.denominator &&
+    !!inheritedDenominator
+  const denominator =
+    changes.denominator ??
+    (useInheritedDenominator ? inheritedDenominator : existing?.denominator)
+  const count = changes.count_this_month ?? existing?.count_this_month
+  if (denominator == null || count == null) {
+    throw new Error('Lengkapi angka program sebelum menyimpan.')
+  }
+  const extras = changes.extras
+    ? {
+        ...(existing?.extras &&
+        typeof existing.extras === 'object' &&
+        !Array.isArray(existing.extras)
+          ? existing.extras
+          : {}),
+        ...changes.extras,
+      }
+    : undefined
+  const editsNumbers =
+    changes.denominator !== undefined ||
+    changes.count_this_month !== undefined ||
+    changes.extras
+  if (editsNumbers) {
+    const cluster =
+      program_code === 'NIKAH_JM'
+        ? parseNikahClusterExtras(extras ?? existing?.extras)
+        : undefined
+    if (
+      count > denominator ||
+      (cluster &&
+        cluster.not_ready + cluster.ready + cluster.married > denominator)
+    ) {
+      throw new Error('Jumlah realisasi tidak boleh melebihi sensus.')
+    }
+  }
+
+  const patch = {
+    ...changes,
+    ...(useInheritedDenominator ? { denominator } : {}),
+    ...(changes.notes !== undefined
+      ? { notes: changes.notes?.trim() || null }
+      : {}),
+    ...(extras ? { extras } : {}),
+  }
+  if (!existing) {
+    const { data: inserted, error: insertError } = await supabase
+      .from('lupg_program_reports')
+      .insert({
+        ...patch,
+        monthly_report_id: parent.id,
+        program_code,
+        denominator,
+        count_this_month: count,
+      })
+      .select()
+      .single()
+    if (insertError?.code === '23505')
+      throw new Error('Isian program baru saja dibuat. Coba simpan lagi.')
+    if (insertError) throw insertError
+    return inserted as ProgramReportRow
+  }
+
+  let update = supabase
+    .from('lupg_program_reports')
+    .update(patch)
+    .eq('id', existing.id)
+    .eq('updated_at', existing.updated_at)
+  if (editsNumbers) {
+    update = update
+      .eq('denominator', existing.denominator)
+      .eq('count_this_month', existing.count_this_month)
+    if (program_code === 'NIKAH_JM') {
+      update =
+        existing.extras == null
+          ? update.is('extras', null)
+          : update.eq('extras', JSON.stringify(existing.extras))
+    }
+  }
+  const { data: saved, error: saveError } = await update.select().maybeSingle()
+  if (saveError) throw saveError
+  if (!saved) throw new Error('Isian program berubah saat disimpan. Coba lagi.')
+  return saved as ProgramReportRow
 }
