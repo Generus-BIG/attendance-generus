@@ -18,6 +18,19 @@ export function paginateMustin(source: HTMLElement): HTMLElement[] {
   const fits = () => columns[index].scrollHeight <= columns[index].clientHeight + 1
   try {
     nextPage()
+    const grid = columns[0].parentElement!
+    const originalTrackSizes = grid.style.gridTemplateColumns
+    grid.style.gridTemplateColumns = 'minmax(0, 1fr)'
+    grid.setAttribute('data-mustin-wide', '')
+    columns[1].hidden = true
+    for (const card of cards) columns[0].append(card.cloneNode(true))
+    if (fits()) return pages
+
+    columns[0].replaceChildren()
+    columns[1].hidden = false
+    grid.removeAttribute('data-mustin-wide')
+    grid.style.gridTemplateColumns = originalTrackSizes
+
     for (const original of cards) {
       let card = original.cloneNode(true) as HTMLElement
       card.style.flexShrink = '0'
@@ -28,7 +41,9 @@ export function paginateMustin(source: HTMLElement): HTMLElement[] {
       columns[index].append(card)
       if (fits()) continue
       // An oversized card is continued at text boundaries in a full column.
-      const selectors = ['[data-mustin-topic]', '[data-mustin-decision]']
+      const selectors = ['[data-mustin-topic]', '[data-mustin-decision]'].filter(
+        selector => original.querySelector(selector)
+      )
       const remaining = selectors.map(selector => Array.from(card.querySelector(selector)?.textContent ?? ''))
       let continuation = false
       card.remove()

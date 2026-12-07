@@ -67,6 +67,59 @@ export interface SourceRow {
   gender: string
 }
 
+interface CensusSourceRow extends SourceRow {
+  gender: 'L' | 'P'
+  birth: string | null
+  kategori: string
+  keep: 'active' | 'khusus'
+}
+
+export function prepareSourceRows(table: string[][]) {
+  const identities = new Map<string, Map<string, CensusSourceRow>>()
+  let duplicateCount = 0
+
+  for (const columns of table) {
+    const kelompok = normalizeKelompok(columns[1])
+    const name = columns[3].trim()
+    const nameKey = normalizeName(name)
+    const gender = columns[4].trim().toUpperCase()
+    const birth = parseTanggalLahir(columns[5])
+    const kategori = mapKategori(columns[7])
+    const keep = keepRow(columns[9])
+    if (!kelompok || !nameKey || !kategori || !keep || (gender !== 'L' && gender !== 'P')) continue
+
+    const identity = JSON.stringify([nameKey, gender, birth])
+    const payload = JSON.stringify([kelompok, kategori, keep])
+    const copies = identities.get(identity) ?? new Map<string, CensusSourceRow>()
+    if (copies.has(payload)) {
+      duplicateCount++
+      continue
+    }
+    copies.set(payload, { name, kelompok, gender, birth, kategori, keep })
+    identities.set(identity, copies)
+  }
+
+  const rows: CensusSourceRow[] = []
+  let conflictingIdentities = 0
+  let conflictCount = 0
+  for (const copies of identities.values()) {
+    if (copies.size > 1) {
+      conflictingIdentities++
+      conflictCount += copies.size
+    } else {
+      rows.push(...copies.values())
+    }
+  }
+  // A group-by-group copy can also contain a few unique rows. A snapshot
+  // dominated by conflicting identities is unsafe as a whole.
+  const error = identities.size === 0
+    ? 'No eligible census rows found at the source.'
+    : conflictingIdentities * 2 >= identities.size
+      ? `Source census is inconsistent. ${conflictingIdentities} of ${identities.size} identities have conflicting groups or details. No changes were applied.`
+      : null
+  return { rows, duplicateCount, conflictCount, error }
+}
+
 export interface MatchRowResult {
   confidence: 'exact' | 'similar' | 'none'
   participantId: string | null
@@ -94,7 +147,7 @@ export function matchRow(
         : (() => {
             const sourceWords = nameWords(src.name)
             const similar = existing.filter((row) => {
-              if (row.kelompok !== src.kelompok) return false
+              if (row.kelompok !== src.kelompok || row.gender.trim().toUpperCase() !== gender) return false
               const existingName = normalizeName(row.name)
               const existingWords = new Set(nameWords(row.name))
               const sharedWords = sourceWords.filter((word) => existingWords.has(word)).length

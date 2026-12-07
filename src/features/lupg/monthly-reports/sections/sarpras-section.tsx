@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import {
   LUPG_QUERY_KEYS,
   useActiveSarprasItems,
@@ -195,12 +195,13 @@ function SarprasRow({ report, item, existing, readOnly }: RowProps) {
       />
       <div className='flex-1'>
         <div className='text-sm font-medium'>{item.name}</div>
-        <Input
+        <Textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           onBlur={() => save()}
           disabled={readOnly}
           placeholder='Catatan (opsional)'
+          rows={1}
           className='mt-1 min-h-10 text-xs'
         />
       </div>

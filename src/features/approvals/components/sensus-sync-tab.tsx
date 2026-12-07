@@ -2,7 +2,7 @@
 
 import { Fragment, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Trash2, X } from 'lucide-react'
+import { RotateCcw, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { usePermissions } from '@/hooks/use-permissions'
@@ -33,6 +33,8 @@ import {
   deleteSensusRun,
   listSensusItems,
   listSensusRuns,
+  previewSensusSyncRevert,
+  revertSensusSyncRun,
   type SensusSyncCandidate,
   type SensusSyncItem,
 } from '@/features/sensus-sync/services'
@@ -114,6 +116,8 @@ export function SensusSyncTab({ runId }: { runId?: string }) {
   const [savingMatch, setSavingMatch] = useState<string | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deletingRun, setDeletingRun] = useState(false)
+  const [revertOpen, setRevertOpen] = useState(false)
+  const [revertingRun, setRevertingRun] = useState(false)
   const [confirmAction, setConfirmAction] = useState<'apply' | 'reject' | null>(
     null
   )
@@ -131,6 +135,18 @@ export function SensusSyncTab({ runId }: { runId?: string }) {
     runsQuery.data?.[0]?.id ||
     ''
   const selectedRunLabel = runsQuery.data?.find((run) => run.id === selectedRun)
+  const revertQueryKey = ['sensus-sync', 'revert-preview', selectedRun]
+  const revertQuery = useQuery({
+    queryKey: revertQueryKey,
+    queryFn: () => previewSensusSyncRevert(selectedRun),
+    enabled: can.syncSensus && Boolean(selectedRun),
+  })
+  const revertPreview = revertQuery.data
+  const isReverted = Boolean(revertPreview?.reverted_at)
+  const hasRecordedChanges = Boolean(
+    revertPreview && (revertPreview.archived > 0 || revertPreview.restored > 0)
+  )
+  const runCanApply = selectedRunLabel?.status === 'staged' && !isReverted
 
   const itemsQuery = useQuery({
     queryKey: ['sensus-sync', 'items', selectedRun],
@@ -159,12 +175,18 @@ export function SensusSyncTab({ runId }: { runId?: string }) {
     [confidence, itemsQuery.data, kelompok, khusus, name, status]
   )
   const pendingIds = useMemo(
-    () => new Set(candidates.filter(isPending).map((item) => item.id)),
-    [candidates]
+    () =>
+      new Set(
+        runCanApply ? candidates.filter(isPending).map((item) => item.id) : []
+      ),
+    [candidates, runCanApply]
   )
   const appliableIds = useMemo(
-    () => new Set(candidates.filter(isAppliable).map((item) => item.id)),
-    [candidates]
+    () =>
+      new Set(
+        runCanApply ? candidates.filter(isAppliable).map((item) => item.id) : []
+      ),
+    [candidates, runCanApply]
   )
   const pendingCount = pendingIds.size
   const selectedPendingCount = [...pendingIds].filter((id) =>
@@ -292,7 +314,33 @@ export function SensusSyncTab({ runId }: { runId?: string }) {
     }
   }
 
+  const handleRevertRun = async () => {
+    if (!selectedRun || !hasRecordedChanges || isReverted) return
+    setRevertingRun(true)
+    try {
+      const result = await revertSensusSyncRun(selectedRun)
+      queryClient.setQueryData(revertQueryKey, result)
+      toast.success(
+        `Sync reverted. ${result.archived} added participants archived, ${result.restored} restored.`
+      )
+      setSelected(new Set())
+      setRevertOpen(false)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['sensus-sync'] }),
+        queryClient.invalidateQueries({ queryKey: ['participants'] }),
+        queryClient.invalidateQueries({ queryKey: ['lupg'] }),
+      ])
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'Could not revert sync run'
+      )
+    } finally {
+      setRevertingRun(false)
+    }
+  }
+
   const rowNeedsCandidate = (item: SensusSyncItem) =>
+    runCanApply &&
     item.status === 'pending' &&
     item.matched_participant_id === null &&
     (item.patch.candidates?.length ?? 0) > 0
@@ -371,7 +419,12 @@ export function SensusSyncTab({ runId }: { runId?: string }) {
             size='icon'
             className='size-11 shrink-0 lg:size-9'
             aria-label='Delete this sync run'
-            disabled={!selectedRun}
+            disabled={
+              !selectedRun ||
+              revertQuery.isPending ||
+              hasRecordedChanges ||
+              isReverted
+            }
             onClick={() => setDeleteOpen(true)}
           >
             <Trash2 className='size-4' aria-hidden='true' />
@@ -445,12 +498,41 @@ export function SensusSyncTab({ runId }: { runId?: string }) {
           onChange={(event) => handleNameChange(event.target.value)}
         />
       </div>
-      {activeRun?.status === 'failed' && (
-        <div className='rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive'>
-          Synchronization failed: {activeRun.error ?? 'Unknown error'}. Run sync
-          again to retry.
+      {isReverted && revertPreview && (
+        <div
+          role='status'
+          className='rounded-md border bg-muted/50 p-3 text-sm'
+        >
+          Sync reverted. {revertPreview.archived} added participants archived,{' '}
+          {revertPreview.restored} restored.
         </div>
       )}
+      {hasRecordedChanges && !isReverted && (
+        <div className='flex justify-end'>
+          <Button variant='outline' onClick={() => setRevertOpen(true)}>
+            <RotateCcw aria-hidden='true' />
+            Revert Sync
+          </Button>
+        </div>
+      )}
+      {revertQuery.isError && (
+        <p role='alert' className='text-sm text-destructive'>
+          Could not check rollback availability.
+        </p>
+      )}
+      {activeRun?.status === 'failed' && !isReverted && (
+        <div className='rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive'>
+          Synchronization failed: {activeRun.error ?? 'Unknown error'}
+        </div>
+      )}
+      {activeRun?.status === 'staged' &&
+        (activeRun.duplicate_count > 0 || activeRun.conflict_count > 0) && (
+          <p role='status' className='text-sm text-muted-foreground'>
+            {activeRun.duplicate_count} duplicate copies removed.{' '}
+            {activeRun.conflict_count} rows with conflicting source records
+            skipped.
+          </p>
+        )}
       <div className='overflow-x-auto rounded-md border'>
         <Table className='min-w-[850px]'>
           <TableHeader>
@@ -490,7 +572,7 @@ export function SensusSyncTab({ runId }: { runId?: string }) {
                       <Checkbox
                         aria-label={`Select ${item.source_name}`}
                         checked={selected.has(item.id)}
-                        disabled={!isPending(item)}
+                        disabled={!runCanApply || !isPending(item)}
                         onCheckedChange={() => toggle(item)}
                       />
                     </TableCell>
@@ -722,6 +804,18 @@ export function SensusSyncTab({ runId }: { runId?: string }) {
         destructive={confirmAction === 'reject'}
         isLoading={actionBusy}
         handleConfirm={() => void confirmRun()}
+      />
+      <ConfirmDialog
+        open={revertOpen}
+        onOpenChange={(open) => {
+          if (!revertingRun) setRevertOpen(open)
+        }}
+        title='Revert this sync run?'
+        desc={`Archive ${revertPreview?.archived ?? 0} participants added by this run and restore ${revertPreview?.restored ?? 0} changed participants to their previous values. Later edits and attendance links can block the rollback.`}
+        confirmText='Revert Sync'
+        destructive
+        isLoading={revertingRun}
+        handleConfirm={() => void handleRevertRun()}
       />
       <ConfirmDialog
         open={deleteOpen}

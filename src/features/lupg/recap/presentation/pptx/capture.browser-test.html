@@ -9,28 +9,43 @@ try {
  root.style.cssText = 'width:1280px;height:720px;font:16px/24px Arial'
  root.innerHTML = '<div data-mustin-columns style="display:grid;grid-template-columns:1fr 1fr;gap:20px;height:500px"><div data-mustin-column style="display:flex;flex-direction:column;gap:12px;min-height:0"></div><div data-mustin-column style="display:flex;flex-direction:column;gap:12px;min-height:0"></div></div>'
  const column = root.querySelector('[data-mustin-column]')
- const expected = []
+ const expectedTopics = []
+ const expectedDecisions = []
  for(let i=0;i<10;i++) {
   const card = document.createElement('div'); card.dataset.mustinCard=''
-  const body = i===3 ? 'Catatan sangat panjang harus tetap utuh. '.repeat(200) : `Keputusan ${i}`
-  expected.push(body)
-  card.innerHTML=`<div style="padding:16px;border:1px solid black"><span data-mustin-number>${i+1}</span><p data-mustin-topic>Pembahasan ${i}</p><p data-mustin-decision></p></div>`
-  card.querySelector('[data-mustin-decision]').textContent=body
+  const topic = i===3 ? '' : i===5 ? 'Topik manual panjang. '.repeat(200) : `Pembahasan ${i}`
+  const decision = i===5 ? '' : i===3 ? 'Catatan sangat panjang harus tetap utuh. '.repeat(200) : `Keputusan ${i}`
+  expectedTopics.push(topic)
+  expectedDecisions.push(decision)
+  card.innerHTML=`<div style="padding:16px;border:1px solid black"><span data-mustin-number>${i+1}</span>${topic ? '<p data-mustin-topic></p>' : ''}${decision ? '<p data-mustin-decision></p>' : ''}</div>`
+  if(topic) card.querySelector('[data-mustin-topic]').textContent=topic
+  if(decision) card.querySelector('[data-mustin-decision]').textContent=decision
   column.append(card)
  }
  document.body.append(root)
  const before=root.textContent
  const pages=paginateMustin(root)
  assert(pages.length>1,'long notes need continuation')
+ assert(pages.every(p=>!p.querySelector('[data-mustin-wide]')),'long notes retain two-column pagination')
  assert(root.textContent===before,'original DOM unchanged')
- const actual=pages.flatMap(p=>[...p.querySelectorAll('[data-mustin-decision]')].map(n=>n.textContent)).join('')
- assert(actual===expected.join(''),'all decision text in reading order')
+ const textOf = selector => pages.flatMap(p=>[...p.querySelectorAll(selector)].map(n=>n.textContent)).join('')
+ assert(textOf('[data-mustin-topic]')===expectedTopics.join(''),'all topic text in reading order')
+ assert(textOf('[data-mustin-decision]')===expectedDecisions.join(''),'all decision text in reading order')
  for(const page of pages) {
   document.body.append(page)
   for(const col of page.querySelectorAll('[data-mustin-column]')) assert(col.scrollHeight<=col.clientHeight+1,'column overflow')
   page.remove()
  }
+ column.replaceChildren(...[...column.children].slice(0,2))
+ const [wide, ...rest] = paginateMustin(root)
+ assert(rest.length===0 && wide.querySelector('[data-mustin-wide]'),'short notes share one wide page')
+ assert(!root.querySelector('[data-mustin-wide]'),'wide layout leaves the source untouched')
+ document.body.append(wide)
+ const wideColumn = wide.querySelector('[data-mustin-column]')
+ assert(wideColumn.clientWidth===root.clientWidth,'wide notes use the slide width')
+ assert(wideColumn.childElementCount===2,'wide layout keeps both notes together')
+ wide.remove()
  root.remove()
- document.querySelector('#result').textContent='PASS: two columns, overflow, long card, text conservation, source isolation'
+ document.querySelector('#result').textContent='PASS: wide notes, two-column overflow, text conservation, source isolation'
 } catch(error) { document.querySelector('#result').textContent='FAIL: '+error.stack }
 </script></body></html>

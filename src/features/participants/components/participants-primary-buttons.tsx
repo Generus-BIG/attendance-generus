@@ -47,8 +47,12 @@ export function ParticipantsPrimaryButtons() {
                 to: '/admin/approvals',
                 search: { tab: 'sync', run: r.run_id },
               })
-            } catch {
-              toast.error('Could not fetch web sensus data')
+            } catch (error) {
+              toast.error(
+                error instanceof Error
+                  ? error.message
+                  : 'Could not fetch web sensus data'
+              )
             } finally {
               setSyncing(false)
             }

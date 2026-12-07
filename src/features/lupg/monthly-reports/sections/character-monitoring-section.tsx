@@ -3,12 +3,12 @@ import { Check, Loader2, MessageSquareText, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import {
   useActiveCharacterMonitoringActivities,
@@ -443,7 +443,7 @@ function CharacterMonitoringRow({
         {notesVisible ? (
           <div className='flex min-w-0 flex-col gap-1'>
             <div className='flex min-w-0 items-center gap-2'>
-              <Input
+              <Textarea
                 value={notes}
                 onChange={(event) => {
                   setNotes(event.target.value)
@@ -453,6 +453,7 @@ function CharacterMonitoringRow({
                 disabled={readOnly || upsert.isPending}
                 required={status === 'needs_guidance'}
                 aria-invalid={showNoteError}
+                rows={1}
                 placeholder={
                   status === 'needs_guidance'
                     ? 'Catatan pembinaan (wajib)'

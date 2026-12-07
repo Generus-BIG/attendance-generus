@@ -14,6 +14,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Textarea } from '@/components/ui/textarea'
 import {
   useCharacterTargetItemsForMonth,
   useCharacterTargetReports,
@@ -611,12 +612,13 @@ function OptionalInput({
     <label className='flex min-w-0 flex-col gap-1 text-xs font-medium'>
       {label}
       <span className='flex min-w-0 items-center gap-1'>
-        <Input
+        <Textarea
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onBlur={onBlur}
           disabled={disabled}
           placeholder={placeholder}
+          rows={1}
           className='min-h-11 min-w-0 flex-1 text-base sm:text-sm'
         />
         {!disabled && value ? (
