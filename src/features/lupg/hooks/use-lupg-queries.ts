@@ -26,6 +26,7 @@ import {
   type DerivedGpnSensusRow,
   type MonthlyReportWithSubmitterRow,
   type SensusRow,
+  type YearlyMatrixData,
 } from '../types'
 
 const invalidateMonthlyReport = (qc: QueryClient, id: string) => {
@@ -1541,15 +1542,38 @@ export function useYearlyMatrixData(
   })
 }
 
-export function useUpsertMetricMonth() {
+export function useSaveMetricMonth(kelompokId: string, month: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: matrixSvc.upsertMetricMonth,
-    onSuccess: (_row, vars) => {
+    mutationFn: matrixSvc.saveMetricMonth,
+    scope: { id: `lupg-metric-month:${kelompokId}:${month}` },
+    onSuccess: async (result, vars) => {
       const year = parseInt(vars.month.slice(0, 4), 10)
-      qc.invalidateQueries({
-        queryKey: MATRIX_YEARLY_KEY(vars.kelompok_id, year),
-      })
+      const matrixKey = MATRIX_YEARLY_KEY(vars.kelompok_id, year)
+      if (result) {
+        const { report, metric } = result
+        await qc.cancelQueries({ queryKey: matrixKey })
+        qc.setQueryData<YearlyMatrixData>(matrixKey, (current) => {
+          if (!current) return current
+          const metricReports = current.metricReports.filter(
+            (row) =>
+              row.monthly_report_id !== report.id ||
+              row.metric_code !== vars.metric_code
+          )
+          if (metric) metricReports.push(metric)
+          return {
+            monthlyReports: current.monthlyReports.some(
+              (row) => row.id === report.id
+            )
+              ? current.monthlyReports
+              : [...current.monthlyReports, report],
+            metricReports,
+          }
+        })
+        qc.invalidateQueries({ queryKey: KEYS.metricReports(report.id) })
+        invalidateMonthlyReport(qc, report.id)
+      }
+      qc.invalidateQueries({ queryKey: matrixKey })
       qc.invalidateQueries({
         queryKey: ['lupg', 'metrics-yearly', vars.kelompok_id, year],
       })
@@ -1557,7 +1581,6 @@ export function useUpsertMetricMonth() {
         queryKey: ['lupg', 'metrics-yearly-desa', year],
       })
       qc.invalidateQueries({ queryKey: ['lupg', 'monthly-reports'] })
-      invalidateMonthlyReport(qc, _row.monthly_report_id)
     },
   })
 }

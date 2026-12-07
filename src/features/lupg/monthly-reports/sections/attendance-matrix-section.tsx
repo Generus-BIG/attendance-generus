@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronsLeftRight, Lock } from 'lucide-react'
 import { toast } from 'sonner'
@@ -18,8 +18,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
+  useSaveMetricMonth,
   useYearlyMatrixData,
-  useUpsertMetricMonth,
 } from '../../hooks/use-lupg-queries'
 import {
   allMonthKeysForYear,
@@ -132,19 +132,23 @@ export function AttendanceMatrixSection({ report, readOnly = false }: Props) {
     attendanceInitializedRef.current = true
   }, [isLoading, metricByKey, report.month, reportByMonthKey])
 
-  const handleSaved = (monthKey: string, metricCode: string) => {
+  const handleSaved: OnMetricSaved = (monthKey, metricCode, value) => {
     if (
       monthKey !== report.month.slice(0, 7) ||
-      !metricCode.startsWith('ATT_PCT_') ||
       metricCode.startsWith('ATT_PCT_PIKET_')
     ) {
       return
     }
-    const before = completedAttendanceRef.current.size
-    completedAttendanceRef.current.add(metricCode)
+    const completed = completedAttendanceRef.current
+    if (value === null) {
+      completed.delete(metricCode)
+      return
+    }
+    const before = completed.size
+    completed.add(metricCode)
     if (
       before < CATEGORIES.length &&
-      completedAttendanceRef.current.size === CATEGORIES.length &&
+      completed.size === CATEGORIES.length &&
       !remindedRef.current
     ) {
       remindedRef.current = true
@@ -266,6 +270,12 @@ export function AttendanceMatrixSection({ report, readOnly = false }: Props) {
   )
 }
 
+type OnMetricSaved = (
+  monthKey: string,
+  metricCode: string,
+  value: number | null
+) => void
+
 interface MatrixRowProps {
   category: (typeof CATEGORIES)[number]
   monthKeys: string[]
@@ -277,7 +287,7 @@ interface MatrixRowProps {
   userOwnsKelompok: boolean
   readOnly: boolean
   view: MatrixView
-  onSaved: (monthKey: string, metricCode: string) => void
+  onSaved: OnMetricSaved
 }
 
 function MatrixRow({
@@ -318,6 +328,8 @@ function MatrixRow({
         return (
           <td key={mk} className='px-1 py-1.5 align-middle'>
             <MatrixCell
+              key={`${kelompokId}:${mk}:${metricCode}`}
+              label={`${view === 'piket' ? 'Piket LUPG' : 'Kehadiran'} ${category.label} ${monthNameFromKey(mk)}`}
               kelompokId={kelompokId}
               monthKey={mk}
               metricCode={metricCode}
@@ -335,6 +347,7 @@ function MatrixRow({
 }
 
 interface MatrixCellProps {
+  label: string
   kelompokId: string
   monthKey: string
   metricCode: string
@@ -342,10 +355,24 @@ interface MatrixCellProps {
   disabled: boolean
   reason: string | undefined
   showLock: boolean
-  onSaved: (monthKey: string, metricCode: string) => void
+  onSaved: OnMetricSaved
+}
+
+interface PercentageDraft {
+  text: string
+  value: number | null | undefined
+}
+
+function readPercentage(input: HTMLInputElement): PercentageDraft['value'] {
+  if (input.validity.badInput) return undefined
+  if (input.value === '') return null
+  const value = input.valueAsNumber
+  if (!Number.isFinite(value) || value < 0 || value > 100) return undefined
+  return value
 }
 
 function MatrixCell({
+  label,
   kelompokId,
   monthKey,
   metricCode,
@@ -355,40 +382,54 @@ function MatrixCell({
   showLock,
   onSaved,
 }: MatrixCellProps) {
-  const upsert = useUpsertMetricMonth()
-  const [val, setVal] = useState(
-    () => existing?.current_value?.toString() ?? ''
-  )
+  const { mutateAsync, isPending } = useSaveMetricMonth(kelompokId, monthKey)
+  const [draft, setDraft] = useState<PercentageDraft>()
+  const submittedDraft = useRef<PercentageDraft | undefined>(undefined)
+  const savedText = existing?.current_value?.toString() ?? ''
 
-  useEffect(() => {
-    // Sync local input to server row when the row identity or revision
-    // changes (e.g. month switch, after a save). Intentional pattern;
-    // out of scope to refactor to key-based remount. We intentionally do
-    // NOT depend on existing?.current_value — it would clobber in-flight
-    // edits before the save round-trip lands.
-
-    setVal(existing?.current_value?.toString() ?? '')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [existing?.id, existing?.updated_at])
-
-  const save = () => {
-    if (disabled) return
-    const num = parseFloat(val)
-    if (isNaN(num)) return
-    upsert.mutate(
-      {
+  const save = async (edit: PercentageDraft) => {
+    if (
+      disabled ||
+      edit.value === undefined ||
+      submittedDraft.current === edit
+    ) {
+      return
+    }
+    submittedDraft.current = edit
+    try {
+      await mutateAsync({
         kelompok_id: kelompokId,
         month: monthKey,
         metric_code: metricCode,
-        current_value: num,
-      },
-      {
-        onSuccess: () => onSaved(monthKey, metricCode),
-        onError: (e: unknown) => {
-          toast.error(e instanceof Error ? e.message : 'Gagal menyimpan')
-        },
-      }
-    )
+        current_value: edit.value,
+      })
+      onSaved(monthKey, metricCode, edit.value)
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'Gagal menyimpan persentase'
+      )
+    } finally {
+      setDraft((current) => (current === edit ? undefined : current))
+    }
+  }
+  const saveLatest = useEffectEvent(() => {
+    if (draft) void save(draft)
+  })
+
+  useEffect(() => {
+    if (disabled || !draft || draft.value === undefined) return
+    const timer = setTimeout(() => saveLatest(), 400)
+    return () => clearTimeout(timer)
+  }, [disabled, draft])
+
+  const commit = () => {
+    if (!draft) return
+    if (draft.value === undefined) {
+      toast.error('Isi persentase dengan angka antara 0 dan 100')
+      setDraft(undefined)
+      return
+    }
+    void save(draft)
   }
 
   if (disabled) {
@@ -397,7 +438,7 @@ function MatrixCell({
         className='flex h-7 items-center justify-center gap-1 text-xs text-muted-foreground tabular-nums'
         title={reason}
       >
-        <span>{val ? `${val}%` : '-'}</span>
+        <span>{savedText ? `${savedText}%` : '-'}</span>
         {showLock && <Lock className='h-3 w-3' aria-label={reason} />}
       </div>
     )
@@ -409,9 +450,25 @@ function MatrixCell({
       min={0}
       max={100}
       step='0.1'
-      value={val}
-      onChange={(e) => setVal(e.target.value)}
-      onBlur={save}
+      aria-label={label}
+      aria-busy={
+        isPending || (draft !== undefined && draft.value !== undefined)
+      }
+      aria-invalid={draft !== undefined && draft.value === undefined}
+      value={draft?.text ?? savedText}
+      onChange={(event) =>
+        setDraft({
+          text: event.currentTarget.value,
+          value: readPercentage(event.currentTarget),
+        })
+      }
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          commit()
+        }
+      }}
       className='mx-auto block h-7 w-full max-w-18 appearance-none px-1 text-center text-xs tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
       inputMode='decimal'
     />

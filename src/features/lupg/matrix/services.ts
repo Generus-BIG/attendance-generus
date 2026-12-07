@@ -1,9 +1,12 @@
 import { supabase } from '@/lib/supabase'
-import { ensureMonthlyReport } from '../services/monthly-report.service'
+import {
+  ensureMonthlyReport,
+  getMonthlyReport,
+} from '../services/monthly-report.service'
 import {
   type MetricReportRow,
   type MonthlyReportRow,
-  type UpsertMetricMonthInput,
+  type SaveMetricMonthInput,
   type YearlyMatrixData,
 } from '../types'
 
@@ -45,23 +48,50 @@ export async function listYearlyMatrixData(
   }
 }
 
-/**
- * Upsert a metric report cell for a specific month.
- * Auto-ensures the target monthly_report exists for (kelompok_id, month).
- * prev_value / denominator / notes intentionally null — R1/R2 soft-deprecated.
- */
-export async function upsertMetricMonth(
-  input: UpsertMetricMonthInput
-): Promise<MetricReportRow> {
-  const report = await ensureMonthlyReport(input.kelompok_id, input.month)
+export async function saveMetricMonth(
+  input: SaveMetricMonthInput
+): Promise<{
+  report: MonthlyReportRow
+  metric: MetricReportRow | null
+} | null> {
+  const { kelompok_id, month, metric_code, current_value } = input
 
+  if (current_value === null) {
+    const report = await getMonthlyReport(kelompok_id, month)
+    if (!report) return null
+
+    const { data: deleted, error } = await supabase
+      .from('lupg_metric_reports')
+      .delete()
+      .eq('monthly_report_id', report.id)
+      .eq('metric_code', metric_code)
+      .select('id')
+    if (error) throw error
+
+    // RLS can hide a row from DELETE while leaving it readable.
+    if (!deleted?.length) {
+      const { data: remaining, error: readError } = await supabase
+        .from('lupg_metric_reports')
+        .select('id')
+        .eq('monthly_report_id', report.id)
+        .eq('metric_code', metric_code)
+        .maybeSingle()
+      if (readError) throw readError
+      if (remaining)
+        throw new Error('Persentase gagal dikosongkan. Periksa akses laporan.')
+    }
+
+    return { report, metric: null }
+  }
+
+  const report = await ensureMonthlyReport(kelompok_id, month)
   const { data, error } = await supabase
     .from('lupg_metric_reports')
     .upsert(
       {
         monthly_report_id: report.id,
-        metric_code: input.metric_code,
-        current_value: input.current_value,
+        metric_code,
+        current_value,
         prev_value: null,
         denominator: null,
         notes: null,
@@ -71,5 +101,5 @@ export async function upsertMetricMonth(
     .select()
     .single()
   if (error) throw error
-  return data as MetricReportRow
+  return { report, metric: data as MetricReportRow }
 }

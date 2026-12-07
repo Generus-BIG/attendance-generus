@@ -143,10 +143,13 @@ export function ProgramAnalyticsShareCard({ monthKey }: { monthKey: string }) {
     }
   }
 
-  const openLink = () => {
-    const popup = window.open(publicUrl, '_blank', 'noopener,noreferrer')
-    if (!popup) toast.error('Browser memblokir tab baru.')
-  }
+  const canOpenLink = Boolean(publicUrl) && !busy
+  const openLabel = (
+    <>
+      <ExternalLink className='mr-1.5 size-3.5' />
+      Buka di tab baru
+    </>
+  )
 
   return (
     <>
@@ -298,15 +301,23 @@ export function ProgramAnalyticsShareCard({ monthKey }: { monthKey: string }) {
 
               <div className='flex items-center justify-between gap-2 border-t border-border/50 pt-2'>
                 <Button
-                  type='button'
                   variant='ghost'
                   size='sm'
-                  onClick={openLink}
-                  disabled={!publicUrl || busy}
                   className='h-8 px-2.5 text-xs text-muted-foreground transition-transform duration-150 hover:text-foreground active:scale-[0.96]'
+                  asChild={canOpenLink}
+                  disabled={!canOpenLink}
                 >
-                  <ExternalLink className='mr-1.5 size-3.5' />
-                  Buka di tab baru
+                  {canOpenLink ? (
+                    <a
+                      href={publicUrl}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                    >
+                      {openLabel}
+                    </a>
+                  ) : (
+                    openLabel
+                  )}
                 </Button>
 
                 <Button

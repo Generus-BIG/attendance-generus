@@ -5,7 +5,7 @@ export function SettingsNotifications() {
   return (
     <ContentSection
       title='Notifications'
-      desc='Configure how you receive notifications.'
+      desc='Save your notification preferences for this account.'
     >
       <NotificationsForm />
     </ContentSection>

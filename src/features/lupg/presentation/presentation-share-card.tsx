@@ -254,10 +254,13 @@ export function PresentationShareCard({
     }
   }
 
-  const openLink = () => {
-    const popup = window.open(publicUrl, '_blank', 'noopener,noreferrer')
-    if (!popup) toast.error('Browser memblokir tab baru.')
-  }
+  const canOpenLink = canUseLink && !busy
+  const openLabel = (
+    <>
+      <ExternalLink className='mr-2 size-4' />
+      Buka
+    </>
+  )
 
   return (
     <>
@@ -341,14 +344,18 @@ export function PresentationShareCard({
               Salin
             </Button>
             <Button
-              type='button'
               variant='outline'
-              onClick={openLink}
-              disabled={!canUseLink || busy}
               className='min-h-11'
+              asChild={canOpenLink}
+              disabled={!canOpenLink}
             >
-              <ExternalLink className='mr-2 size-4' />
-              Buka
+              {canOpenLink ? (
+                <a href={publicUrl} target='_blank' rel='noopener noreferrer'>
+                  {openLabel}
+                </a>
+              ) : (
+                openLabel
+              )}
             </Button>
             <Button
               type='button'
