@@ -15,9 +15,10 @@ import { UnmatchedAttendanceTab } from './components/unmatched-attendance-tab'
 
 export function Approvals() {
   const search = Route.useSearch()
+  const navigate = Route.useNavigate()
   const { can } = usePermissions()
   const requestedTab = search.tab ?? (can.syncSensus ? 'sync' : 'pending')
-  const defaultTab =
+  const activeTab =
     (requestedTab === 'sync' && !can.syncSensus) ||
     (requestedTab === 'unmatched' && !can.approveParticipant)
       ? 'pending'
@@ -41,7 +42,13 @@ export function Approvals() {
           description='Review new participant submissions and unmatched attendance.'
         />
 
-        <Tabs defaultValue={defaultTab} className='w-full min-w-0'>
+        <Tabs
+          value={activeTab}
+          onValueChange={(tab) =>
+            void navigate({ search: (previous) => ({ ...previous, tab }) })
+          }
+          className='w-full min-w-0'
+        >
           <div className='overflow-x-auto pb-1'>
             <TabsList className='grid h-auto min-w-max auto-cols-[minmax(10rem,1fr)] grid-flow-col justify-start gap-1 p-1 sm:min-w-full'>
               {can.syncSensus && (

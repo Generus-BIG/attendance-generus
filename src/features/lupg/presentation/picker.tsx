@@ -89,6 +89,7 @@ export function PresentationPicker({
     kelompokReady && (!isTeamManager || Boolean(tmKelompokId))
   const deck = usePrivateDeck(monthKey, effectiveKelompokId, {
     enabled: sharingEnabled,
+    live: true,
   })
   const launch = () => {
     writeSlidePosition(

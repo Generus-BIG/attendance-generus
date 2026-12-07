@@ -38,34 +38,22 @@ export function YearlyProgramTracker({
   initialKelompokId,
   initialTab,
 }: Props) {
-  const [year, setYear] = useState(initialYear)
-  const [kelompokId, setKelompokId] = useState<string | undefined>(
-    initialKelompokId
-  )
+  const year = initialYear
+  const kelompokId = initialKelompokId
 
   const role = useAuthStore((s) => s.auth.role)
   const kelompokName = useAuthStore((s) => s.auth.kelompok)
   const typedRole = role as Role
   const isTeamManager = typedRole === 'team_manager'
 
-  // Admin default = 'desa'; TM forced to 'kelompok' (Desa Overview hidden).
-  const defaultTab: 'desa' | 'kelompok' = initialTab ?? 'desa'
-  const [tab, setTabState] = useState<'desa' | 'kelompok'>(defaultTab)
-  const [monthKey, setMonthKey] = useState<string>(() => currentMonthKey())
-
-  // Sync tab to URL so admins can bookmark either view.
-  const navigate = useNavigate()
-  const setTab = (next: 'desa' | 'kelompok') => {
-    setTabState(next)
-    navigate({
-      to: '/admin/lupg/programs',
-      search: {
-        tab: next,
-        year: String(year),
-        ...(kelompokId ? { kelompok: kelompokId } : {}),
-      },
-    })
-  }
+  const tab = initialTab ?? 'desa'
+  const [monthKey, setMonthKey] = useState(currentMonthKey)
+  const navigate = useNavigate({ from: '/admin/lupg/programs' })
+  const updateFilters = (filters: {
+    tab?: 'desa' | 'kelompok'
+    year?: number
+    kelompok?: string
+  }) => navigate({ search: (previous) => ({ ...previous, ...filters }) })
 
   // If user changes year, snap monthKey to Dec of that year (derived — no effect needed).
   const effectiveMonthKey = monthKey.startsWith(`${year}-`)
@@ -134,15 +122,23 @@ export function YearlyProgramTracker({
                 onChange={setMonthKey}
               />
             ) : !isTeamManager ? (
-              <KelompokSelector value={kelompokId} onChange={setKelompokId} />
+              <KelompokSelector
+                value={kelompokId}
+                onChange={(kelompok) => updateFilters({ kelompok })}
+              />
             ) : null}
-            <YearPicker year={year} onChange={setYear} />
+            <YearPicker
+              year={year}
+              onChange={(year) => updateFilters({ year })}
+            />
           </div>
         </div>
         {!isTeamManager && (
           <Tabs
             value={effectiveTab}
-            onValueChange={(v) => setTab(v as 'desa' | 'kelompok')}
+            onValueChange={(v) =>
+              updateFilters({ tab: v as 'desa' | 'kelompok' })
+            }
           >
             <TabsList className='analytics-navigation'>
               <TabsTrigger value='desa'>Desa Overview</TabsTrigger>

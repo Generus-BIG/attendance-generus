@@ -200,11 +200,11 @@ export interface YearlyMatrixData {
   metricReports: MetricReportRow[]
 }
 
-export interface UpsertMetricMonthInput {
+export interface SaveMetricMonthInput {
   kelompok_id: string
   month: string // 'YYYY-MM'
   metric_code: string
-  current_value: number
+  current_value: number | null
 }
 
 export type ActivityPhotoRow = Tables['lupg_activity_photos']['Row']

@@ -1,8 +1,9 @@
 import { z } from 'zod'
+import { format, isValid, parse } from 'date-fns'
 import { useForm } from 'react-hook-form'
 import { CaretSortIcon, CheckIcon } from '@radix-ui/react-icons'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { showSubmittedData } from '@/lib/show-submitted-data'
+import { useAuthStore } from '@/stores/auth-store'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
@@ -29,8 +30,10 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { DatePicker } from '@/components/date-picker'
+import { saveUserSettings } from '../save-user-settings'
 
 const languages = [
+  { label: 'Bahasa Indonesia', value: 'id' },
   { label: 'English', value: 'en' },
   { label: 'French', value: 'fr' },
   { label: 'German', value: 'de' },
@@ -48,25 +51,34 @@ const accountFormSchema = z.object({
     .min(1, 'Please enter your name.')
     .min(2, 'Name must be at least 2 characters.')
     .max(30, 'Name must not be longer than 30 characters.'),
-  dob: z.date('Please select your date of birth.'),
+  dob: z.date().optional(),
   language: z.string('Please select a language.'),
 })
 
 type AccountFormValues = z.infer<typeof accountFormSchema>
 
-// This can come from your database or API.
-const defaultValues: Partial<AccountFormValues> = {
-  name: '',
-}
-
 export function AccountForm() {
+  const user = useAuthStore((state) => state.auth.user)
+  const metadata = user?.user_metadata
+  const dob =
+    typeof metadata?.birth_date === 'string'
+      ? parse(metadata.birth_date, 'yyyy-MM-dd', new Date())
+      : undefined
   const form = useForm<AccountFormValues>({
     resolver: zodResolver(accountFormSchema),
-    defaultValues,
+    defaultValues: {
+      name: metadata?.full_name ?? metadata?.name ?? '',
+      dob: dob && isValid(dob) ? dob : undefined,
+      language: metadata?.preferred_language ?? 'id',
+    },
   })
 
   function onSubmit(data: AccountFormValues) {
-    showSubmittedData(data)
+    return saveUserSettings({
+      full_name: data.name,
+      birth_date: data.dob ? format(data.dob, 'yyyy-MM-dd') : null,
+      preferred_language: data.language,
+    })
   }
 
   return (
@@ -82,8 +94,7 @@ export function AccountForm() {
                 <Input placeholder='Your name' {...field} />
               </FormControl>
               <FormDescription>
-                This is the name that will be displayed on your profile and in
-                emails.
+                Shown in the workspace account menu.
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -96,9 +107,6 @@ export function AccountForm() {
             <FormItem className='flex flex-col'>
               <FormLabel>Date of birth</FormLabel>
               <DatePicker selected={field.value} onSelect={field.onChange} />
-              <FormDescription>
-                Your date of birth is used to calculate your age.
-              </FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -160,13 +168,15 @@ export function AccountForm() {
                 </PopoverContent>
               </Popover>
               <FormDescription>
-                This is the language that will be used in the dashboard.
+                Your preferred language for communication.
               </FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
-        <Button type='submit'>Update account</Button>
+        <Button type='submit' disabled={form.formState.isSubmitting}>
+          Update account
+        </Button>
       </form>
     </Form>
   )

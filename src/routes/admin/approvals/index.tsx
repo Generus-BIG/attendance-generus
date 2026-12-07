@@ -3,7 +3,11 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Approvals } from '@/features/approvals'
 
 const approvalsSearchSchema = z.object({
-  tab: z.string().optional(),
+  tab: z
+    .string()
+    .refine((tab) => ['sync', 'pending', 'history', 'unmatched'].includes(tab))
+    .optional()
+    .catch(undefined),
   run: z.string().optional(),
 })
 
