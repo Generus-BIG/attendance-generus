@@ -1,0 +1,98 @@
+.draw-stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1rem;
+  overflow: hidden;
+  padding-block: 1rem;
+}
+.draw-title {
+  text-align: center;
+  font-size: 1.25rem;
+  line-height: 1.15;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.draw-body {
+  display: grid;
+  gap: 1.5rem;
+  min-height: 0;
+  min-width: 0;
+}
+.draw-face {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+.draw-disc {
+  position: relative;
+  width: min(100%, 390px);
+  aspect-ratio: 1;
+}
+.draw-name {
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.draw-results {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.draw-stage.is-projecting {
+  height: 100%;
+  min-height: 0;
+  padding: 1dvh 2vw;
+}
+.is-projecting .draw-title {
+  font-size: clamp(1.25rem, 4dvh, 3rem);
+}
+.is-projecting .draw-body {
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+}
+.is-projecting .draw-face {
+  container-type: size;
+}
+.is-projecting .draw-disc {
+  width: min(97cqw, 97cqh);
+}
+.is-projecting.has-results .draw-body {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: 4vw;
+}
+.is-projecting .draw-results {
+  align-self: center;
+  max-height: 100%;
+  overflow: auto;
+  font-size: clamp(0.9rem, 1.9dvh, 1.5rem);
+}
+.is-projecting .draw-name {
+  font-size: clamp(1.25rem, min(2.1vw, 3.9dvh), 3.5rem);
+}
+.is-projecting li:only-child .draw-name {
+  font-size: clamp(1.6rem, min(3.6vw, 7dvh), 5rem);
+}
+@media (max-width: 759px) and (orientation: portrait) {
+  .is-projecting.has-results .draw-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 1rem;
+  }
+  .is-projecting .draw-results {
+    align-self: start;
+  }
+  .is-projecting .draw-results li {
+    padding-block: 0.5rem;
+  }
+}
+@media (max-height: 540px) {
+  .is-projecting .draw-results li {
+    padding-block: 0.35rem;
+  }
+  .draw-stage.is-projecting {
+    gap: 0.35rem;
+  }
+}

@@ -12,8 +12,10 @@ import {
   Palette,
   Bell,
   Bot,
+  Kanban,
+  CalendarDays,
 } from 'lucide-react'
-import { type Role } from '@/lib/rbac'
+import { ABSENSI_PLANNING_ROLES, type Role } from '@/lib/rbac'
 import { type NavItem, type NavGroup } from '../types'
 
 export function getAbsensiNavGroups(role: Role): NavGroup[] {
@@ -76,30 +78,45 @@ export function getAbsensiNavGroups(role: Role): NavGroup[] {
     })
   }
 
-  return [
-    { title: 'General', items: generalItems },
-    {
-      title: 'Other',
+  const groups: NavGroup[] = [{ title: 'General', items: generalItems }]
+
+  if (ABSENSI_PLANNING_ROLES.includes(role)) {
+    groups.push({
+      title: 'Planning',
       items: [
+        { title: 'Kanban', url: '/admin/kanban', icon: Kanban },
         {
-          title: 'Settings',
-          icon: Settings,
-          items: [
-            { title: 'Profile', url: '/admin/settings', icon: UserCog },
-            { title: 'Account', url: '/admin/settings/account', icon: Wrench },
-            {
-              title: 'Appearance',
-              url: '/admin/settings/appearance',
-              icon: Palette,
-            },
-            {
-              title: 'Notifications',
-              url: '/admin/settings/notifications',
-              icon: Bell,
-            },
-          ],
+          title: 'Event Calendar',
+          url: '/admin/kalender-kegiatan',
+          icon: CalendarDays,
         },
       ],
-    },
-  ]
+    })
+  }
+
+  groups.push({
+    title: 'Other',
+    items: [
+      {
+        title: 'Settings',
+        icon: Settings,
+        items: [
+          { title: 'Profile', url: '/admin/settings', icon: UserCog },
+          { title: 'Account', url: '/admin/settings/account', icon: Wrench },
+          {
+            title: 'Appearance',
+            url: '/admin/settings/appearance',
+            icon: Palette,
+          },
+          {
+            title: 'Notifications',
+            url: '/admin/settings/notifications',
+            icon: Bell,
+          },
+        ],
+      },
+    ],
+  })
+
+  return groups
 }

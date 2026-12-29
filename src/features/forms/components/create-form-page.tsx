@@ -3,11 +3,12 @@ import { z } from 'zod'
 import { format } from 'date-fns'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { id } from 'date-fns/locale'
 import { Calendar as CalendarIcon, Loader2, Eye } from 'lucide-react'
 import { toast } from 'sonner'
+import type { Database } from '@/lib/database.types'
 import { type FormTypeEnum } from '@/lib/schema'
 import { supabase } from '@/lib/supabase'
 import { cn, slugify } from '@/lib/utils'
@@ -42,6 +43,8 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { PublicAttendanceForm } from '@/features/forms/components/PublicAttendanceForm'
 import { kategoriOptions } from '@/features/participants/data/data'
+import { useBannerSelection } from '../use-banner-selection'
+import { BannerPicker } from './banner-picker'
 import { FormTypeSelector } from './form-type-selector'
 
 // Schema matches the one in form-dialogs.tsx but we might want to ensure types align
@@ -59,6 +62,8 @@ type FormValues = z.infer<typeof formSchema>
 
 export function CreateFormPage() {
   const navigate = useNavigate()
+  const client = useQueryClient()
+  const selection = useBannerSelection()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formType, setFormType] = useState<FormTypeEnum>('desa')
   const [kelompokId, setKelompokId] = useState<string | null>(null)
@@ -126,6 +131,7 @@ export function CreateFormPage() {
   }, [form])
 
   const onSubmit = async (values: FormValues) => {
+    if (selection.pending || isSubmitting) return
     setIsSubmitting(true)
     try {
       // Combine date and time
@@ -135,6 +141,7 @@ export function CreateFormPage() {
 
       // Prepare payload for Supabase
       const payload = {
+        ...(selection.banner && { banner: selection.banner }),
         title: values.title,
         description: values.description,
         date: dateTime.toISOString(),
@@ -143,7 +150,7 @@ export function CreateFormPage() {
         allowed_categories: values.allowedCategories,
         form_type: formType,
         kelompok_id: formType === 'kelompok' ? kelompokId : null,
-      }
+      } satisfies Database['public']['Tables']['attendance_forms']['Insert']
 
       const { error } = await supabase
         .from('attendance_forms')
@@ -153,6 +160,8 @@ export function CreateFormPage() {
 
       if (error) throw error
 
+      void client.invalidateQueries({ queryKey: ['attendance_forms'] })
+      void client.invalidateQueries({ queryKey: ['public_form', values.slug] })
       toast.success('Form created successfully')
       navigate({ to: '/admin/forms' })
     } catch (_error) {
@@ -173,7 +182,7 @@ export function CreateFormPage() {
 
       <div className='grid grid-cols-1 gap-6 lg:grid-cols-2'>
         {/* Left Column: Form Configuration */}
-        <div className='space-y-6'>
+        <div className='min-w-0 space-y-6'>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className='h-full'>
               <Card className='h-full border-0 shadow-none sm:border sm:shadow-sm'>
@@ -266,6 +275,8 @@ export function CreateFormPage() {
                       </FormItem>
                     )}
                   />
+
+                  <BannerPicker {...selection} disabled={isSubmitting} />
 
                   <div className='grid grid-cols-2 gap-4'>
                     <FormField
@@ -439,7 +450,7 @@ export function CreateFormPage() {
                   <Button
                     type='submit'
                     className='w-full min-w-30 sm:w-auto'
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || selection.pending}
                   >
                     {isSubmitting && (
                       <Loader2 className='mr-2 h-4 w-4 animate-spin' />
@@ -453,9 +464,9 @@ export function CreateFormPage() {
         </div>
 
         {/* Right Column: Live Preview */}
-        <div className='space-y-6'>
+        <div id='form-preview' className='min-w-0 scroll-mt-6 space-y-6'>
           <div className='sticky top-6'>
-            <div className='mb-2 flex items-center justify-between px-1'>
+            <div className='mb-2 flex flex-wrap items-center justify-between gap-2 px-1'>
               <h3 className='flex items-center gap-2 text-lg font-medium'>
                 <Eye className='h-4 w-4' /> Live Preview
               </h3>
@@ -464,26 +475,22 @@ export function CreateFormPage() {
               </span>
             </div>
 
-            {/* The Preview Card Wrapper */}
-            <div className='relative overflow-hidden rounded-lg border bg-background/50 p-4 backdrop-blur-sm md:p-8'>
-              {/* Mock Browser Bar or simple wrapper */}
-              <div className='pointer-events-none origin-top scale-95 transform-gpu opacity-80 transition-[opacity,transform] select-none'>
-                {/* We use the PublicAttendanceForm component here but pass mock config */}
-                <PublicAttendanceForm
-                  formConfig={{
-                    id: 'preview-id',
-                    title: watchedValues.title || 'Untitled Form',
-                    slug: 'preview-slug',
-                    description: watchedValues.description,
-                    allowedCategories: watchedValues.allowedCategories,
-                  }}
-                />
-              </div>
-
-              {/* Overlay to prevent interaction with preview if desired, or let it be interactive */}
-              {/* We make it non-interactive to avoid confusion, or interactive to test validation?
-                         Let's keep it 'pointer-events-none' for now so they don't try to submit.
-                      */}
+            <div className='overflow-hidden rounded-xl border bg-muted/40 sm:p-4'>
+              <PublicAttendanceForm
+                preview
+                formConfig={{
+                  id: 'preview-id',
+                  title: watchedValues.title || 'Untitled Form',
+                  slug: 'preview-slug',
+                  description: watchedValues.description,
+                  allowedCategories: watchedValues.allowedCategories,
+                  formType,
+                  kelompokId,
+                  kelompokName: kelompokOptions.find((k) => k.id === kelompokId)
+                    ?.value,
+                  banner: selection.banner,
+                }}
+              />
             </div>
           </div>
         </div>

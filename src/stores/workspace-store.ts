@@ -1,14 +1,14 @@
 import { create } from 'zustand'
 import { getCookie, setCookie } from '@/lib/cookies'
 
-export const WORKSPACES = ['absensi', 'lupg'] as const
+export const WORKSPACES = ['absensi', 'lupg', 'events'] as const
 export type Workspace = (typeof WORKSPACES)[number]
 
 const WORKSPACE_COOKIE = 'active_workspace'
 const DEFAULT_WORKSPACE: Workspace = 'absensi'
 
 function isWorkspace(value: string | undefined): value is Workspace {
-  return value === 'absensi' || value === 'lupg'
+  return WORKSPACES.some((workspace) => workspace === value)
 }
 
 function readInitialWorkspace(): Workspace {

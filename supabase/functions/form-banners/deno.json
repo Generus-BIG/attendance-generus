@@ -1,0 +1,9 @@
+{
+  "nodeModulesDir": "none",
+  "tasks": {
+    "preflight": "deno check --frozen index.ts && deno lint index.ts handler.ts && deno test --frozen --no-prompt handler.test.ts"
+  },
+  "imports": {
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.89.0"
+  }
+}

@@ -8,6 +8,9 @@ export const ROLES = [
 ] as const
 export type Role = (typeof ROLES)[number]
 
+export const ABSENSI_PLANNING_ROLES: Role[] = ['super_admin', 'admin']
+export const EVENTS_ROLES: Role[] = ['super_admin', 'admin']
+
 // === Permission Keys ===
 export type PermissionKey =
   | 'manageUsers'
@@ -120,7 +123,10 @@ export interface Permissions {
 // inherits from /admin/lupg/recap). Keep in sync with sidebar-data-lupg.ts
 // visibility gating.
 export const ROUTE_ACCESS: Record<string, Role[]> = {
+  '/admin/events': EVENTS_ROLES,
   '/admin/absensi/assistant': ['super_admin', 'admin'],
+  '/admin/kanban': ABSENSI_PLANNING_ROLES,
+  '/admin/kalender-kegiatan': ABSENSI_PLANNING_ROLES,
   '/admin/dashboard': ['super_admin', 'admin', 'team_manager', 'member'],
   '/admin/participants': ['super_admin', 'admin', 'team_manager', 'member'],
   '/admin/attendance': ['super_admin', 'admin', 'team_manager', 'member'],

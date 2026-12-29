@@ -1,13 +1,14 @@
-import { useEffect, useReducer } from 'react'
+import { useEffect, useReducer, useRef } from 'react'
 import { z } from 'zod'
 import { format } from 'date-fns'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
 import { id as idLocale } from 'date-fns/locale'
-import { CheckCircle2, Loader2, ChevronsUpDown } from 'lucide-react'
+import { Check, Loader2, ChevronsUpDown, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import {
+  type FormBanner,
   KELOMPOK,
   KATEGORI,
   GENDER,
@@ -16,13 +17,6 @@ import {
 } from '@/lib/schema'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import {
   Command,
   CommandEmpty,
@@ -52,7 +46,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
 import {
   getFormConfiguredKelompok,
@@ -60,6 +53,8 @@ import {
 } from '../form-options'
 import { submitAttendanceForm, searchParticipants } from '../services'
 import { getRegisterParticipantUrl } from '../utils/public-form-url'
+import './public-attendance.css'
+import { AttendanceBanner, Twilight } from './twilight'
 
 const publicFormSchema = z
   .object({
@@ -84,7 +79,9 @@ const publicFormSchema = z
 type PublicFormValues = z.infer<typeof publicFormSchema>
 
 interface PublicAttendanceFormProps {
+  preview?: boolean
   formConfig: {
+    banner?: FormBanner | null
     id: string
     title: string
     slug: string
@@ -98,6 +95,7 @@ interface PublicAttendanceFormProps {
 
 export function PublicAttendanceForm({
   formConfig,
+  preview = false,
 }: PublicAttendanceFormProps) {
   const [state, setState] = useReducer(
     (
@@ -240,6 +238,14 @@ export function PublicAttendanceForm({
     setState({ open: false })
   }
 
+  const receipt = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (isSubmitted) {
+      receipt.current?.querySelector('h1')?.focus({ preventScroll: true })
+      receipt.current?.scrollIntoView({ block: 'start' })
+    }
+  }, [isSubmitted])
+
   if (isSubmitted) {
     const honorific =
       submittedGender === 'P'
@@ -249,48 +255,60 @@ export function PublicAttendanceForm({
           : 'Mas atau Mba'
 
     return (
-      <Card className='mx-auto w-full max-w-lg border-0 bg-background shadow-none sm:rounded-lg sm:border sm:border-border/40 sm:shadow-xl'>
-        <CardContent className='flex flex-col items-center gap-6 px-6 pt-10 pb-8 text-center sm:px-10 sm:pt-12'>
-          <div className='flex h-16 w-16 items-center justify-center rounded-full bg-green-50'>
-            <CheckCircle2
-              className='h-10 w-10 animate-in text-green-500 transition-[transform] duration-300 ease-out zoom-in motion-reduce:animate-none'
-              strokeWidth={1.75}
-            />
+      <article ref={receipt} className='roll-sheet roll-receipt'>
+        <Twilight success banner={formConfig.banner}>
+          <div className='roll-seal' aria-hidden='true'>
+            <svg viewBox='0 0 160 112' className='roll-rays'>
+              <path
+                d='M25 40L14 35M30 74L17 81M133 40L146 35M132 74L143 80M43 17L37 8M118 17L124 8'
+                stroke='#ffdc99'
+                strokeWidth='3'
+                strokeLinecap='round'
+              />
+              <path
+                d='M12 50L14 55L19 57L14 59L12 64L10 59L5 57L10 55ZM147 46L149 50L154 52L149 54L147 59L145 54L140 52L145 50Z'
+                fill='#fff4ca'
+              />
+            </svg>
+            <Check size={42} strokeWidth={2.7} />
           </div>
-
-          <span className='font-mono text-[12px] tracking-widest text-muted-foreground uppercase tabular-nums'>
+        </Twilight>
+        <div className='roll-thanks'>
+          <div className='roll-recorded'>
             Absensi tersimpan &middot;{' '}
             {format(new Date(), 'dd MMM yyyy', { locale: idLocale })}
-          </span>
-
-          <div className='space-y-2'>
-            <h1 className='font-display text-[1.75rem] leading-[1.15] font-bold tracking-tight text-foreground'>
-              Alhamdulillah, {honorific} {submittedName || 'peserta'}.
-            </h1>
-            <p className='text-[15px] leading-relaxed text-muted-foreground'>
-              Absensi untuk{' '}
-              <span className='font-semibold text-foreground'>
-                {formConfig.title}
-              </span>{' '}
-              sudah tercatat.
-            </p>
           </div>
-
-          <p className='max-w-sm text-[14px] leading-relaxed text-muted-foreground italic'>
+          <h1 tabIndex={-1}>
+            Alhamdulillah,{' '}
+            <span>
+              {honorific} {submittedName || 'peserta'}.
+            </span>
+          </h1>
+          <p>
+            Absensi untuk <strong>{formConfig.title}</strong> sudah tercatat.
+          </p>
+          <div className='roll-flourish' aria-hidden='true'>
+            <svg
+              width='22'
+              height='22'
+              viewBox='0 0 22 22'
+              fill='none'
+              stroke='currentColor'
+              strokeWidth='1.5'
+            >
+              <path d='M11 1 14 5 18 4 17 8 21 11 17 14 18 18 14 17 11 21 8 17 4 18 5 14 1 11 5 8 4 4 8 5Z' />
+              <circle cx='11' cy='11' r='2' />
+            </svg>
+          </div>
+          <p className='roll-wish'>
             Alhamdulillahi Jazakumullahu Khoiro. Jika ada teman yang belum
             absen, mohon amsol diingatkan.
           </p>
-
-          <Separator className='my-1' />
-
-          <p className='text-[13px] text-muted-foreground'>
-            Kamu bisa menutup halaman ini.
-          </p>
-
+          <p className='roll-close'>Kamu bisa menutup halaman ini.</p>
           <Button
             type='button'
             variant='outline'
-            className='h-11 min-w-40 rounded-lg px-6 text-[14px] font-semibold'
+            className='roll-repeat'
             onClick={() => {
               setState({
                 isSubmitted: false,
@@ -310,31 +328,25 @@ export function PublicAttendanceForm({
               setState({ searchQuery: '', debouncedQuery: '' })
             }}
           >
-            Kirim absensi lain
+            <RotateCcw /> Kirim absensi lain
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </article>
     )
   }
 
   return (
-    <Card className='mx-auto w-full max-w-lg border-0 bg-background shadow-none sm:rounded-lg sm:border sm:border-border/40 sm:shadow-xl'>
-      <CardHeader className='space-y-2 px-6 pt-8 pb-4 sm:px-8'>
-        <div className='flex flex-col gap-1.5'>
-          <CardTitle className='font-display text-[1.75rem] leading-[1.1] font-semibold tracking-tight text-foreground'>
-            {formConfig.title}
-          </CardTitle>
-          <span className='font-mono text-[13px] font-medium tracking-wider text-muted-foreground/80 uppercase tabular-nums'>
-            {format(new Date(), 'dd MMM yyyy', { locale: idLocale })}
-          </span>
-        </div>
+    <article className='roll-sheet'>
+      <AttendanceBanner banner={formConfig.banner} title={formConfig.title} />
+      <div
+        className='roll-fields bg-background px-6 pt-6 pb-8 text-foreground sm:px-8'
+        inert={preview}
+      >
         {formConfig.description && (
-          <CardDescription className='pt-2 text-[15px] leading-relaxed whitespace-pre-wrap text-foreground/80'>
+          <p className='mb-6 text-[15px] leading-relaxed whitespace-pre-wrap text-foreground/80'>
             {formConfig.description}
-          </CardDescription>
+          </p>
         )}
-      </CardHeader>
-      <CardContent className='px-6 pb-8 sm:px-8'>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-10'>
             <div className='space-y-6'>
@@ -354,6 +366,7 @@ export function PublicAttendanceForm({
                         <FormControl>
                           <Button
                             variant='outline'
+                            type='button'
                             role='combobox'
                             aria-expanded={open}
                             className={cn(
@@ -361,17 +374,20 @@ export function PublicAttendanceForm({
                               !field.value && 'text-muted-foreground'
                             )}
                           >
-                            {field.value ? field.value : 'Cari nama peserta...'}
+                            <span className='min-w-0 truncate'>
+                              {field.value || 'Cari nama peserta...'}
+                            </span>
                             <ChevronsUpDown className='ml-2 h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180' />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
                       <PopoverContent
-                        className='w-(--radix-popover-trigger-width) max-w-lg overflow-hidden rounded-lg border-border p-0 shadow-xl'
+                        className='w-(--radix-popover-trigger-width) max-w-lg overflow-hidden rounded-lg border-border p-0 shadow-xl motion-reduce:animate-none'
                         align='start'
                       >
                         <Command shouldFilter={false} className='bg-popover'>
                           <CommandInput
+                            aria-label='Cari nama'
                             placeholder='Cari nama...'
                             value={searchQuery}
                             onValueChange={(searchQuery) =>
@@ -380,7 +396,7 @@ export function PublicAttendanceForm({
                             autoCapitalize='words'
                             autoCorrect='off'
                             spellCheck={false}
-                            className='h-12 border-b border-border/70 focus:ring-0'
+                            className='h-12 border-b border-border/70 text-base focus:ring-0 sm:text-sm'
                           />
                           <CommandList className='max-h-75 overflow-y-auto'>
                             {isLoadingParticipants && (
@@ -471,14 +487,14 @@ export function PublicAttendanceForm({
                         value={field.value || undefined}
                       >
                         <FormControl>
-                          <SelectTrigger className='h-12 rounded-lg border-border px-4 font-normal shadow-sm transition-colors hover:bg-muted'>
+                          <SelectTrigger className='h-12 max-w-full rounded-lg border-border px-4 font-normal shadow-sm transition-colors hover:bg-muted'>
                             <SelectValue
                               placeholder='Pilih'
                               className='text-muted-foreground'
                             />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent className='rounded-lg border-border shadow-lg'>
+                        <SelectContent className='rounded-lg border-border shadow-lg motion-reduce:animate-none'>
                           <SelectItem
                             value='L'
                             className='my-0.5 cursor-pointer rounded-lg py-2.5 font-medium'
@@ -512,14 +528,14 @@ export function PublicAttendanceForm({
                         disabled={!!configuredKelompok}
                       >
                         <FormControl>
-                          <SelectTrigger className='h-12 rounded-lg border-border px-4 font-normal shadow-sm transition-colors hover:bg-muted'>
+                          <SelectTrigger className='h-12 max-w-full rounded-lg border-border px-4 font-normal shadow-sm transition-colors hover:bg-muted'>
                             <SelectValue
                               placeholder='Pilih'
                               className='text-muted-foreground'
                             />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent className='max-h-75 rounded-lg border-border shadow-lg'>
+                        <SelectContent className='max-h-75 rounded-lg border-border shadow-lg motion-reduce:animate-none'>
                           {kelompokOptions.map((k) => (
                             <SelectItem
                               key={k}
@@ -549,6 +565,7 @@ export function PublicAttendanceForm({
                       <RadioGroup
                         onValueChange={field.onChange}
                         value={field.value || undefined}
+                        aria-label='Kategori'
                         className='flex flex-wrap gap-x-6 gap-y-3'
                       >
                         {KATEGORI.flatMap((k) =>
@@ -557,15 +574,15 @@ export function PublicAttendanceForm({
                             ? [
                                 <FormItem
                                   key={k}
-                                  className='group flex min-h-11 items-center gap-3 space-y-0'
+                                  className='group relative flex min-h-11 items-center gap-3 space-y-0'
                                 >
                                   <FormControl>
                                     <RadioGroupItem
                                       value={k}
-                                      className='h-4.5 w-4.5 border-input text-foreground shadow-sm'
+                                      className='relative z-10 h-4.5 w-4.5 border-input text-foreground shadow-sm'
                                     />
                                   </FormControl>
-                                  <FormLabel className='flex-1 cursor-pointer py-2 text-[15px] font-medium text-foreground/90 transition-colors group-hover:text-foreground'>
+                                  <FormLabel className='flex-1 cursor-pointer py-2 text-[15px] font-medium text-foreground/90 transition-colors group-hover:text-foreground after:absolute after:inset-0'>
                                     {k === 'A' || k === 'B' ? `GPN ${k}` : k}
                                   </FormLabel>
                                 </FormItem>,
@@ -592,28 +609,29 @@ export function PublicAttendanceForm({
                     <FormControl>
                       <RadioGroup
                         onValueChange={field.onChange}
-                        defaultValue={field.value}
-                        className='flex gap-x-8 gap-y-4'
+                        value={field.value || undefined}
+                        aria-label='Konfirmasi Kehadiran'
+                        className='flex flex-wrap gap-x-8 gap-y-4'
                       >
-                        <FormItem className='group flex min-h-11 items-center gap-3 space-y-0'>
+                        <FormItem className='group relative flex min-h-11 items-center gap-3 space-y-0'>
                           <FormControl>
                             <RadioGroupItem
                               value='hadir'
-                              className='h-5 w-5 border-input text-foreground shadow-sm'
+                              className='relative z-10 h-5 w-5 border-input text-foreground shadow-sm'
                             />
                           </FormControl>
-                          <FormLabel className='flex-1 cursor-pointer py-2 text-[15px] font-bold text-foreground transition-colors group-hover:text-foreground'>
+                          <FormLabel className='flex-1 cursor-pointer py-2 text-[15px] font-bold text-foreground transition-colors group-hover:text-foreground after:absolute after:inset-0'>
                             Hadir
                           </FormLabel>
                         </FormItem>
-                        <FormItem className='group flex min-h-11 items-center gap-3 space-y-0'>
+                        <FormItem className='group relative flex min-h-11 items-center gap-3 space-y-0'>
                           <FormControl>
                             <RadioGroupItem
                               value='izin'
-                              className='h-5 w-5 border-input text-foreground shadow-sm'
+                              className='relative z-10 h-5 w-5 border-input text-foreground shadow-sm'
                             />
                           </FormControl>
-                          <FormLabel className='flex-1 cursor-pointer py-2 text-[15px] font-bold text-foreground transition-colors group-hover:text-foreground'>
+                          <FormLabel className='flex-1 cursor-pointer py-2 text-[15px] font-bold text-foreground transition-colors group-hover:text-foreground after:absolute after:inset-0'>
                             Izin
                           </FormLabel>
                         </FormItem>
@@ -639,14 +657,14 @@ export function PublicAttendanceForm({
                           defaultValue={field.value || undefined}
                         >
                           <FormControl>
-                            <SelectTrigger className='h-12 rounded-lg border-border px-4 font-normal shadow-sm transition-colors hover:bg-muted'>
+                            <SelectTrigger className='h-12 max-w-full rounded-lg border-border px-4 font-normal shadow-sm transition-colors hover:bg-muted'>
                               <SelectValue
                                 placeholder='Pilih Alasan'
                                 className='text-muted-foreground'
                               />
                             </SelectTrigger>
                           </FormControl>
-                          <SelectContent className='rounded-lg border-border shadow-lg'>
+                          <SelectContent className='rounded-lg border-border shadow-lg motion-reduce:animate-none'>
                             {PERMISSION_REASONS.map((r) => (
                               <SelectItem
                                 key={r}
@@ -694,6 +712,7 @@ export function PublicAttendanceForm({
               <div className='flex justify-end'>
                 <Button
                   type='submit'
+                  aria-busy={isSubmitting}
                   className='h-11 rounded-xl bg-foreground px-8 text-[14px] font-semibold text-background shadow-md transition-[filter,background-color] hover:brightness-110 disabled:pointer-events-none disabled:opacity-50'
                   disabled={isSubmitting}
                 >
@@ -722,7 +741,7 @@ export function PublicAttendanceForm({
             </div>
           </form>
         </Form>
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   )
 }

@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { Loader2, AlertCircle } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { RegisterParticipantForm } from '@/features/forms/components/RegisterParticipantForm'
+import { LoadingForm } from '@/features/forms/components/loading-form'
 import { getFormBySlug } from '@/features/forms/services'
 
 const searchSchema = z.object({
@@ -31,12 +32,9 @@ function RegisterPage() {
 
   if (isLoading) {
     return (
-      <div className='flex h-screen w-full flex-col items-center justify-center gap-4 bg-muted/30 p-4'>
-        <Loader2 className='h-12 w-12 animate-spin text-primary' />
-        <p className='text-lg font-medium text-muted-foreground'>
-          Memuat formulir...
-        </p>
-      </div>
+      <main className='roll-page' lang='id'>
+        <LoadingForm registration />
+      </main>
     )
   }
 

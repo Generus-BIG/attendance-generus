@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { AlertCircle, Loader2 } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PublicAttendanceForm } from '@/features/forms/components/PublicAttendanceForm'
 import { getFormBySlug } from '@/features/forms/services'
+import { LoadingForm } from './loading-form'
+import { Twilight } from './twilight'
 
 type PublicFormPageProps = {
   slug: string
@@ -77,49 +79,39 @@ export function PublicFormPage({ slug }: PublicFormPageProps) {
     setMetaByProperty('twitter:url', window.location.href)
   }, [formConfig])
 
-  if (isLoading) {
-    return (
-      <div className='flex h-screen w-full flex-col items-center justify-center gap-4 bg-muted/30 p-4'>
-        <Loader2 className='h-12 w-12 animate-spin text-primary' />
-        <p className='text-lg font-medium text-muted-foreground'>
-          Memuat formulir...
-        </p>
-      </div>
-    )
-  }
-
-  if (error || !formConfig) {
-    return (
-      <div className='flex h-screen w-full flex-col items-center justify-center gap-6 bg-muted/30 p-4 text-center'>
-        <div className='rounded-full bg-destructive/10 p-6'>
-          <AlertCircle className='h-16 w-16 text-destructive' />
-        </div>
-        <div className='max-w-md space-y-2'>
-          <h1 className='text-2xl font-bold'>Formulir Tidak Ditemukan</h1>
-          <p className='text-muted-foreground'>
-            Tautan yang Anda ikuti mungkin salah, atau formulir ini sudah tidak
-            aktif lagi.
-          </p>
-        </div>
-        <Button onClick={() => refetch()} variant='outline'>
-          Coba Lagi
-        </Button>
-      </div>
-    )
-  }
-
   return (
-    <div className='min-h-dvh w-full bg-background p-0 sm:bg-muted/40 sm:p-8 md:p-12'>
-      <div className='mx-auto w-full max-w-2xl'>
+    <main className='roll-page' lang='id'>
+      {isLoading ? (
+        <LoadingForm />
+      ) : error || !formConfig ? (
+        <article className='roll-sheet'>
+          <Twilight>
+            <AlertCircle size={24} />
+            <h1>Formulir Tidak Ditemukan</h1>
+          </Twilight>
+          <div className='roll-body space-y-6'>
+            <p>
+              Tautan yang Anda ikuti mungkin salah, atau formulir ini sudah
+              tidak aktif lagi.
+            </p>
+            <Button
+              onClick={() => refetch()}
+              className='roll-repeat'
+              variant='outline'
+            >
+              Coba Lagi
+            </Button>
+          </div>
+        </article>
+      ) : (
         <PublicAttendanceForm formConfig={formConfig} />
-
-        <div className='mt-8 pb-8 text-center sm:pb-4'>
-          <p className='text-[13px] font-medium text-muted-foreground opacity-75'>
-            &copy; {new Date().getFullYear()} Developed with{' '}
-            <span aria-hidden='true'>💌</span>
-          </p>
-        </div>
-      </div>
-    </div>
+      )}
+      {formConfig && (
+        <footer className='roll-footer'>
+          &copy; {new Date().getFullYear()} Developed with{' '}
+          <span aria-hidden='true'>💌</span>
+        </footer>
+      )}
+    </main>
   )
 }

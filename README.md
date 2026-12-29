@@ -64,6 +64,16 @@ pnpm dev
 
 `pnpm assistant:dev` runs the Dashboard Assistant alongside Vite. Set its server-only values from `.env.example` when working on the Assistant.
 
+### Optional Unsplash form banners
+
+The illustrated banner works without Unsplash. For photo search in **Create New Form**, apply [the banner migration](supabase/migrations/20261229183633_attendance_form_banner.sql), provide `UNSPLASH_ACCESS_KEY` as a server-side Supabase Edge Function secret, and deploy [form-banners](supabase/functions/form-banners/index.ts). Keep this key out of Vite and browser configuration. The function uses the existing Supabase URL and anon key to verify the signed-in admin.
+
+The picker searches on explicit request and records photo selection using the returned download location. The public form hotlinks the image and credits the photographer and Unsplash. Keep the tracking parameters intact when changing rendering or attribution. See the [Unsplash API guidelines](https://help.unsplash.com/en/articles/2511245-unsplash-api-guidelines).
+
+For a local preflight, run `deno task preflight` from `supabase/functions/form-banners`. The function has its own [Deno configuration](supabase/functions/form-banners/deno.json) and lockfile. Deno may download pinned packages on the first run. The tests use synthetic roles and mock responses without access to environment variables or the network. Run `pnpm verify` from the repository root for the application checks.
+
+The create route and both banner actions require Admin or Super Admin. The migration validates public photo metadata and leaves existing table permissions and RLS intact. Review direct writes to `attendance_forms.banner` separately for roles with permission to insert or update their own forms, including Team Manager.
+
 ## Project Structure
 
 ```

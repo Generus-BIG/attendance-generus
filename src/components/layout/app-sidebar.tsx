@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { useAuthStore } from '@/stores/auth-store'
 import { useLayout } from '@/context/layout-provider'
 import { useActiveWorkspace } from '@/hooks/use-active-workspace'
@@ -12,6 +13,8 @@ import { getSidebarData } from './data/sidebar-data'
 import { NavGroup } from './nav-group'
 import { NavUser } from './nav-user'
 import { TeamSwitcher } from './team-switcher'
+
+const EventSidebar = lazy(() => import('@/features/events/sidebar'))
 
 export function AppSidebar() {
   const { collapsible, variant } = useLayout()
@@ -36,9 +39,17 @@ export function AppSidebar() {
         <TeamSwitcher teams={sidebarData.teams} />
       </SidebarHeader>
       <SidebarContent>
-        {sidebarData.navGroups.map((props) => (
-          <NavGroup key={props.title} {...props} />
-        ))}
+        {activeWorkspace === 'events' &&
+        user &&
+        (role === 'admin' || role === 'super_admin') ? (
+          <Suspense>
+            <EventSidebar user={user.id} />
+          </Suspense>
+        ) : (
+          sidebarData.navGroups.map((props) => (
+            <NavGroup key={props.title} {...props} />
+          ))
+        )}
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={sidebarData.user} />

@@ -5,6 +5,7 @@ import { useWorkspaceStore, type Workspace } from '@/stores/workspace-store'
 
 function deriveWorkspaceFromPath(pathname: string, isMt: boolean): Workspace {
   if (isMt) return 'lupg'
+  if (pathname.startsWith('/admin/events')) return 'events'
   if (pathname.startsWith('/admin/lupg')) return 'lupg'
   return 'absensi'
 }

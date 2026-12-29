@@ -30,7 +30,11 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { kategoriOptions } from '../../participants/data/data'
 import { useFormsContext } from '../context/forms-context'
+import { useBannerSelection } from '../use-banner-selection'
+import { BannerPicker } from './banner-picker'
 import { FormTypeSelector } from './form-type-selector'
+import './public-attendance.css'
+import { AttendanceBanner } from './twilight'
 
 // Zod schema for the form creation/editing
 const formSchema = z.object({
@@ -56,6 +60,7 @@ interface FormDialogsProps {
 export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
   const { createForm, updateForm } = useFormsContext()
   const { role, kelompok: userKelompok } = usePermissions()
+  const selection = useBannerSelection(formToEdit?.banner)
   const isEditing = !!formToEdit
   const isTeamManager = role === 'team_manager'
 
@@ -120,6 +125,7 @@ export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
   }, [open, formToEdit, form])
 
   // Auto-generate slug from title if not editing
+  const { dirtyFields } = form.formState
   const title = form.watch('title')
   useEffect(() => {
     if (!isEditing && title) {
@@ -146,6 +152,7 @@ export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
   }, [isTeamManager, watchFormType, userKelompok, kelompokOptions, form])
 
   const onSubmit = async (values: FormValues) => {
+    if (selection.pending) return
     try {
       // Combine date and time
       const datetime = new Date(`${values.date}T${values.time}`)
@@ -153,9 +160,14 @@ export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
       if (isEditing && formToEdit) {
         await updateForm({
           ...formToEdit,
+          bannerChange:
+            selection.banner === (formToEdit.banner ?? undefined)
+              ? undefined
+              : (selection.banner ?? null),
           title: values.title,
           description: values.description,
-          date: datetime,
+          date:
+            dirtyFields.date || dirtyFields.time ? datetime : formToEdit.date,
           slug: values.slug,
           isActive: values.isActive,
           allowedCategories:
@@ -166,6 +178,7 @@ export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
         toast.success('Form updated successfully')
       } else {
         await createForm({
+          banner: selection.banner,
           title: values.title,
           description: values.description,
           date: datetime,
@@ -200,7 +213,7 @@ export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
-            className='grid gap-4 py-4'
+            className='grid min-w-0 grid-cols-1 gap-4 py-4'
           >
             {/* Row 1: Form Type + Kelompok (side by side on desktop) */}
             <div className='grid gap-4 sm:grid-cols-2'>
@@ -316,6 +329,22 @@ export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
               )}
             />
 
+            <BannerPicker
+              {...selection}
+              editing
+              disabled={form.formState.isSubmitting}
+            />
+            <details className='min-w-0'>
+              <summary className='cursor-pointer text-sm font-medium underline underline-offset-4'>
+                Pratinjau banner
+              </summary>
+              <div className='roll-sheet mt-3'>
+                <AttendanceBanner
+                  banner={selection.banner}
+                  title={title || 'Judul formulir'}
+                />
+              </div>
+            </details>
             {/* Row 4: Date + Time + Active (3 cols) */}
             <div className='grid gap-4 sm:grid-cols-3'>
               <FormField
@@ -419,7 +448,10 @@ export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
               >
                 Batal
               </Button>
-              <Button type='submit'>
+              <Button
+                type='submit'
+                disabled={selection.pending || form.formState.isSubmitting}
+              >
                 {isEditing ? 'Simpan Perubahan' : 'Buat Form'}
               </Button>
             </DialogFooter>
