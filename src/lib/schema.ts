@@ -41,7 +41,19 @@ export type Participant = z.infer<typeof participantSchema>
 export const participantListSchema = z.array(participantSchema)
 
 // === Attendance Form Config Schema ===
+export const formBannerSchema = z.object({
+  id: z.string().regex(/^[\w-]{1,80}$/),
+  url: z
+    .string()
+    .max(4096)
+    .regex(/^https:\/\/images\.unsplash\.com\/\S+$/),
+  name: z.string().trim().min(1).max(200),
+  username: z.string().regex(/^[\w.-]{1,100}$/),
+})
+export type FormBanner = z.infer<typeof formBannerSchema>
+
 export const attendanceFormConfigSchema = z.object({
+  banner: formBannerSchema.nullish().catch(null),
   id: z.string(),
   title: z.string().min(1, 'Judul wajib diisi'),
   description: z.string().nullable().optional(),

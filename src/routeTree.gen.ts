@@ -14,6 +14,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as FormsIndexRouteImport } from './routes/forms/index'
 import { Route as RegisterAddParticipantRouteImport } from './routes/register/add-participant'
 import { Route as FormsSlugRouteImport } from './routes/forms/$slug'
+import { Route as AdminKanbanRouteImport } from './routes/admin/kanban'
+import { Route as AdminKalenderKegiatanRouteImport } from './routes/admin/kalender-kegiatan'
+import { Route as AdminEventsRouteImport } from './routes/admin/events'
 import { Route as AdminDashboardRouteImport } from './routes/admin/dashboard'
 import { Route as Admin403RouteImport } from './routes/admin/403'
 import { Route as AbsensiFormIdRouteImport } from './routes/absensi/$formId'
@@ -39,6 +42,7 @@ import { Route as AdminChatsIndexRouteImport } from './routes/admin/chats/index'
 import { Route as AdminAttendanceIndexRouteImport } from './routes/admin/attendance/index'
 import { Route as AdminAppsIndexRouteImport } from './routes/admin/apps/index'
 import { Route as AdminApprovalsIndexRouteImport } from './routes/admin/approvals/index'
+import { Route as ShareEventsTokenRouteImport } from './routes/share/events/$token'
 import { Route as ShareDashboardTokenRouteImport } from './routes/share/dashboard/$token'
 import { Route as AdminSettingsNotificationsRouteImport } from './routes/admin/settings/notifications'
 import { Route as AdminSettingsAppearanceRouteImport } from './routes/admin/settings/appearance'
@@ -90,6 +94,21 @@ const FormsSlugRoute = FormsSlugRouteImport.update({
   id: '/forms/$slug',
   path: '/forms/$slug',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminKanbanRoute = AdminKanbanRouteImport.update({
+  id: '/kanban',
+  path: '/kanban',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminKalenderKegiatanRoute = AdminKalenderKegiatanRouteImport.update({
+  id: '/kalender-kegiatan',
+  path: '/kalender-kegiatan',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminEventsRoute = AdminEventsRouteImport.update({
+  id: '/events',
+  path: '/events',
+  getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminDashboardRoute = AdminDashboardRouteImport.update({
   id: '/dashboard',
@@ -216,6 +235,11 @@ const AdminApprovalsIndexRoute = AdminApprovalsIndexRouteImport.update({
   id: '/approvals/',
   path: '/approvals/',
   getParentRoute: () => AdminRouteRoute,
+} as any)
+const ShareEventsTokenRoute = ShareEventsTokenRouteImport.update({
+  id: '/share/events/$token',
+  path: '/share/events/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ShareDashboardTokenRoute = ShareDashboardTokenRouteImport.update({
   id: '/share/dashboard/$token',
@@ -373,6 +397,9 @@ export interface FileRoutesByFullPath {
   '/absensi/$formId': typeof AbsensiFormIdRoute
   '/admin/403': typeof Admin403Route
   '/admin/dashboard': typeof AdminDashboardRoute
+  '/admin/events': typeof AdminEventsRoute
+  '/admin/kalender-kegiatan': typeof AdminKalenderKegiatanRoute
+  '/admin/kanban': typeof AdminKanbanRoute
   '/forms/$slug': typeof FormsSlugRoute
   '/register/add-participant': typeof RegisterAddParticipantRoute
   '/forms': typeof FormsIndexRoute
@@ -385,6 +412,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings/appearance': typeof AdminSettingsAppearanceRoute
   '/admin/settings/notifications': typeof AdminSettingsNotificationsRoute
   '/share/dashboard/$token': typeof ShareDashboardTokenRoute
+  '/share/events/$token': typeof ShareEventsTokenRoute
   '/admin/approvals': typeof AdminApprovalsIndexRoute
   '/admin/apps': typeof AdminAppsIndexRoute
   '/admin/attendance': typeof AdminAttendanceIndexRoute
@@ -430,6 +458,9 @@ export interface FileRoutesByTo {
   '/absensi/$formId': typeof AbsensiFormIdRoute
   '/admin/403': typeof Admin403Route
   '/admin/dashboard': typeof AdminDashboardRoute
+  '/admin/events': typeof AdminEventsRoute
+  '/admin/kalender-kegiatan': typeof AdminKalenderKegiatanRoute
+  '/admin/kanban': typeof AdminKanbanRoute
   '/forms/$slug': typeof FormsSlugRoute
   '/register/add-participant': typeof RegisterAddParticipantRoute
   '/forms': typeof FormsIndexRoute
@@ -442,6 +473,7 @@ export interface FileRoutesByTo {
   '/admin/settings/appearance': typeof AdminSettingsAppearanceRoute
   '/admin/settings/notifications': typeof AdminSettingsNotificationsRoute
   '/share/dashboard/$token': typeof ShareDashboardTokenRoute
+  '/share/events/$token': typeof ShareEventsTokenRoute
   '/admin/approvals': typeof AdminApprovalsIndexRoute
   '/admin/apps': typeof AdminAppsIndexRoute
   '/admin/attendance': typeof AdminAttendanceIndexRoute
@@ -489,6 +521,9 @@ export interface FileRoutesById {
   '/absensi/$formId': typeof AbsensiFormIdRoute
   '/admin/403': typeof Admin403Route
   '/admin/dashboard': typeof AdminDashboardRoute
+  '/admin/events': typeof AdminEventsRoute
+  '/admin/kalender-kegiatan': typeof AdminKalenderKegiatanRoute
+  '/admin/kanban': typeof AdminKanbanRoute
   '/forms/$slug': typeof FormsSlugRoute
   '/register/add-participant': typeof RegisterAddParticipantRoute
   '/forms/': typeof FormsIndexRoute
@@ -501,6 +536,7 @@ export interface FileRoutesById {
   '/admin/settings/appearance': typeof AdminSettingsAppearanceRoute
   '/admin/settings/notifications': typeof AdminSettingsNotificationsRoute
   '/share/dashboard/$token': typeof ShareDashboardTokenRoute
+  '/share/events/$token': typeof ShareEventsTokenRoute
   '/admin/approvals/': typeof AdminApprovalsIndexRoute
   '/admin/apps/': typeof AdminAppsIndexRoute
   '/admin/attendance/': typeof AdminAttendanceIndexRoute
@@ -549,6 +585,9 @@ export interface FileRouteTypes {
     | '/absensi/$formId'
     | '/admin/403'
     | '/admin/dashboard'
+    | '/admin/events'
+    | '/admin/kalender-kegiatan'
+    | '/admin/kanban'
     | '/forms/$slug'
     | '/register/add-participant'
     | '/forms'
@@ -561,6 +600,7 @@ export interface FileRouteTypes {
     | '/admin/settings/appearance'
     | '/admin/settings/notifications'
     | '/share/dashboard/$token'
+    | '/share/events/$token'
     | '/admin/approvals'
     | '/admin/apps'
     | '/admin/attendance'
@@ -606,6 +646,9 @@ export interface FileRouteTypes {
     | '/absensi/$formId'
     | '/admin/403'
     | '/admin/dashboard'
+    | '/admin/events'
+    | '/admin/kalender-kegiatan'
+    | '/admin/kanban'
     | '/forms/$slug'
     | '/register/add-participant'
     | '/forms'
@@ -618,6 +661,7 @@ export interface FileRouteTypes {
     | '/admin/settings/appearance'
     | '/admin/settings/notifications'
     | '/share/dashboard/$token'
+    | '/share/events/$token'
     | '/admin/approvals'
     | '/admin/apps'
     | '/admin/attendance'
@@ -664,6 +708,9 @@ export interface FileRouteTypes {
     | '/absensi/$formId'
     | '/admin/403'
     | '/admin/dashboard'
+    | '/admin/events'
+    | '/admin/kalender-kegiatan'
+    | '/admin/kanban'
     | '/forms/$slug'
     | '/register/add-participant'
     | '/forms/'
@@ -676,6 +723,7 @@ export interface FileRouteTypes {
     | '/admin/settings/appearance'
     | '/admin/settings/notifications'
     | '/share/dashboard/$token'
+    | '/share/events/$token'
     | '/admin/approvals/'
     | '/admin/apps/'
     | '/admin/attendance/'
@@ -723,6 +771,7 @@ export interface RootRouteChildren {
   RegisterAddParticipantRoute: typeof RegisterAddParticipantRoute
   FormsIndexRoute: typeof FormsIndexRoute
   ShareDashboardTokenRoute: typeof ShareDashboardTokenRoute
+  ShareEventsTokenRoute: typeof ShareEventsTokenRoute
   ShareLupgPresentationTokenRoute: typeof ShareLupgPresentationTokenRoute
   ShareLupgProgramAnalyticsTokenRoute: typeof ShareLupgProgramAnalyticsTokenRoute
 }
@@ -763,6 +812,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/forms/$slug'
       preLoaderRoute: typeof FormsSlugRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/kanban': {
+      id: '/admin/kanban'
+      path: '/kanban'
+      fullPath: '/admin/kanban'
+      preLoaderRoute: typeof AdminKanbanRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/kalender-kegiatan': {
+      id: '/admin/kalender-kegiatan'
+      path: '/kalender-kegiatan'
+      fullPath: '/admin/kalender-kegiatan'
+      preLoaderRoute: typeof AdminKalenderKegiatanRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/events': {
+      id: '/admin/events'
+      path: '/events'
+      fullPath: '/admin/events'
+      preLoaderRoute: typeof AdminEventsRouteImport
+      parentRoute: typeof AdminRouteRoute
     }
     '/admin/dashboard': {
       id: '/admin/dashboard'
@@ -938,6 +1008,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/approvals'
       preLoaderRoute: typeof AdminApprovalsIndexRouteImport
       parentRoute: typeof AdminRouteRoute
+    }
+    '/share/events/$token': {
+      id: '/share/events/$token'
+      path: '/share/events/$token'
+      fullPath: '/share/events/$token'
+      preLoaderRoute: typeof ShareEventsTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/share/dashboard/$token': {
       id: '/share/dashboard/$token'
@@ -1190,6 +1267,9 @@ interface AdminRouteRouteChildren {
   AdminSettingsRouteRoute: typeof AdminSettingsRouteRouteWithChildren
   Admin403Route: typeof Admin403Route
   AdminDashboardRoute: typeof AdminDashboardRoute
+  AdminEventsRoute: typeof AdminEventsRoute
+  AdminKalenderKegiatanRoute: typeof AdminKalenderKegiatanRoute
+  AdminKanbanRoute: typeof AdminKanbanRoute
   AdminAbsensiAssistantRoute: typeof AdminAbsensiAssistantRoute
   AdminErrorsErrorRoute: typeof AdminErrorsErrorRoute
   AdminFormsCreateRoute: typeof AdminFormsCreateRoute
@@ -1210,6 +1290,9 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminSettingsRouteRoute: AdminSettingsRouteRouteWithChildren,
   Admin403Route: Admin403Route,
   AdminDashboardRoute: AdminDashboardRoute,
+  AdminEventsRoute: AdminEventsRoute,
+  AdminKalenderKegiatanRoute: AdminKalenderKegiatanRoute,
+  AdminKanbanRoute: AdminKanbanRoute,
   AdminAbsensiAssistantRoute: AdminAbsensiAssistantRoute,
   AdminErrorsErrorRoute: AdminErrorsErrorRoute,
   AdminFormsCreateRoute: AdminFormsCreateRoute,
@@ -1246,6 +1329,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterAddParticipantRoute: RegisterAddParticipantRoute,
   FormsIndexRoute: FormsIndexRoute,
   ShareDashboardTokenRoute: ShareDashboardTokenRoute,
+  ShareEventsTokenRoute: ShareEventsTokenRoute,
   ShareLupgPresentationTokenRoute: ShareLupgPresentationTokenRoute,
   ShareLupgProgramAnalyticsTokenRoute: ShareLupgProgramAnalyticsTokenRoute,
 }

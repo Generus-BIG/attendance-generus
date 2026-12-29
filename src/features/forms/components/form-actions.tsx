@@ -123,7 +123,9 @@ export function FormActions({ form }: FormActionsProps) {
         </AlertDialogContent>
       </AlertDialog>
 
-      <FormDialogs open={openEdit} setOpen={setOpenEdit} formToEdit={form} />
+      {openEdit && (
+        <FormDialogs open={openEdit} setOpen={setOpenEdit} formToEdit={form} />
+      )}
     </>
   )
 }

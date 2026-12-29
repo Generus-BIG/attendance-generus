@@ -9,11 +9,15 @@ import {
 } from '@/lib/schema'
 import { supabase } from '../../../lib/supabase'
 
+type FormUpdate = AttendanceFormConfig & {
+  bannerChange?: AttendanceFormConfig['banner']
+}
+
 interface FormsContextType {
   forms: AttendanceFormConfig[]
   isLoading: boolean
   createForm: (data: Partial<AttendanceFormConfig>) => Promise<void>
-  updateForm: (data: AttendanceFormConfig) => Promise<void>
+  updateForm: (data: FormUpdate) => Promise<void>
   deleteForm: (id: string) => Promise<void>
 }
 
@@ -81,6 +85,7 @@ export function FormsProvider({ children }: { children: ReactNode }) {
         id: item.id,
         title: item.title,
         description: item.description,
+        banner: item.banner,
         date: item.date,
         isActive: item.is_active,
         slug: item.slug,
@@ -106,6 +111,7 @@ export function FormsProvider({ children }: { children: ReactNode }) {
       const payload = {
         title: newForm.title,
         description: newForm.description,
+        banner: newForm.banner,
         date: newForm.date,
         is_active: newForm.isActive,
         slug: newForm.slug,
@@ -127,8 +133,11 @@ export function FormsProvider({ children }: { children: ReactNode }) {
   const { mutateAsync: createForm } = createFormMutation
 
   const updateFormMutation = useMutation({
-    mutationFn: async (updatedForm: AttendanceFormConfig) => {
+    mutationFn: async (updatedForm: FormUpdate) => {
       const payload = {
+        ...(updatedForm.bannerChange !== undefined && {
+          banner: updatedForm.bannerChange,
+        }),
         title: updatedForm.title,
         description: updatedForm.description,
         date: updatedForm.date,
@@ -150,6 +159,7 @@ export function FormsProvider({ children }: { children: ReactNode }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['attendance_forms'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard-forms'] })
+      void queryClient.invalidateQueries({ queryKey: ['public_form'] })
       toast.success('Form updated successfully')
     },
   })
@@ -157,19 +167,10 @@ export function FormsProvider({ children }: { children: ReactNode }) {
 
   const deleteFormMutation = useMutation({
     mutationFn: async (id: string) => {
-      // First delete related attendance records
-      const { error: attendanceError } = await supabase
-        .from('attendance')
-        .delete()
-        .eq('form_id', id)
-
-      if (attendanceError) throw attendanceError
-
-      // Then delete the form
-      const { error } = await supabase
-        .from('attendance_forms')
-        .delete()
-        .eq('id', id)
+      // The source guard must roll back attendance deletion too.
+      const { error } = await supabase.rpc('delete_attendance_form', {
+        p_id: id,
+      })
 
       if (error) throw error
     },
@@ -192,16 +193,14 @@ export function FormsProvider({ children }: { children: ReactNode }) {
       updateForm,
       deleteForm,
     }),
-    [
-      forms,
-      isLoading,
-      createForm,
-      updateForm,
-      deleteForm,
-    ]
+    [forms, isLoading, createForm, updateForm, deleteForm]
   )
 
-  return <FormsContext.Provider value={contextValue}>{children}</FormsContext.Provider>
+  return (
+    <FormsContext.Provider value={contextValue}>
+      {children}
+    </FormsContext.Provider>
+  )
 }
 
 export function useFormsContext() {

@@ -14,6 +14,49 @@ export type Database = {
   }
   public: {
     Tables: {
+      absensi_kanban_cards: {
+        Row: {
+          created_at: string
+          due_on: string | null
+          id: string
+          labels: string[]
+          notes: string | null
+          position: number
+          priority: string | null
+          reference_url: string | null
+          revision: number
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          due_on?: string | null
+          id: string
+          labels?: string[]
+          notes?: string | null
+          position: number
+          priority?: string | null
+          reference_url?: string | null
+          revision?: number
+          status: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          due_on?: string | null
+          id?: string
+          labels?: string[]
+          notes?: string | null
+          position?: number
+          priority?: string | null
+          reference_url?: string | null
+          revision?: number
+          status?: string
+          title?: string
+        }
+        Relationships: []
+      }
       app_settings: {
         Row: {
           key: string
@@ -110,6 +153,7 @@ export type Database = {
       attendance_forms: {
         Row: {
           allowed_categories: string[] | null
+          banner: Json | null
           created_at: string
           date: string
           description: string | null
@@ -124,6 +168,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           allowed_categories?: string[] | null
+          banner?: Json | null
           created_at?: string
           date?: string
           description?: string | null
@@ -137,6 +182,7 @@ export type Database = {
         }
         Update: {
           allowed_categories?: string[] | null
+          banner?: Json | null
           created_at?: string
           date?: string
           description?: string | null
@@ -151,6 +197,82 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'attendance_forms_kelompok_id_fkey'
+            columns: ['kelompok_id']
+            isOneToOne: false
+            referencedRelation: 'lookup_values'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      generus_activities: {
+        Row: {
+          active_days: unknown
+          activity_type: string | null
+          category_id: string | null
+          created_at: string
+          end_time: string | null
+          ends_on: string | null
+          id: string
+          kelompok_id: string | null
+          location: string | null
+          notes: string | null
+          occurrence_index: number
+          person_in_charge: string | null
+          revision: number
+          series_id: string | null
+          start_time: string | null
+          starts_on: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          active_days?: never
+          activity_type?: string | null
+          category_id?: string | null
+          created_at?: string
+          end_time?: string | null
+          ends_on?: string | null
+          id: string
+          kelompok_id?: string | null
+          location?: string | null
+          notes?: string | null
+          occurrence_index?: number
+          person_in_charge?: string | null
+          revision?: number
+          series_id?: string | null
+          start_time?: string | null
+          starts_on: string
+          title: string
+        }
+        Update: {
+          active_days?: never
+          activity_type?: string | null
+          category_id?: string | null
+          created_at?: string
+          end_time?: string | null
+          ends_on?: string | null
+          id?: string
+          kelompok_id?: string | null
+          location?: string | null
+          notes?: string | null
+          occurrence_index?: number
+          person_in_charge?: string | null
+          revision?: number
+          series_id?: string | null
+          start_time?: string | null
+          starts_on?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'generus_activities_category_id_fkey'
+            columns: ['category_id']
+            isOneToOne: false
+            referencedRelation: 'lookup_values'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'generus_activities_kelompok_id_fkey'
             columns: ['kelompok_id']
             isOneToOne: false
             referencedRelation: 'lookup_values'
@@ -1855,8 +1977,83 @@ export type Database = {
       }
     }
     Functions: {
+      delete_attendance_form: { Args: { p_id: string }; Returns: undefined }
+      events_apply: {
+        Args: {
+          p_action: string
+          p_data: Json
+          p_event: string
+          p_request: string
+          p_revision: number
+        }
+        Returns: string
+      }
+      events_calendar: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          starts_on: string
+          title: string
+        }[]
+      }
+      events_duplicate: {
+        Args: {
+          p_config: Json
+          p_prizes: boolean
+          p_request: string
+          p_source: string
+          p_staff: boolean
+        }
+        Returns: string
+      }
+      events_read: { Args: { p_event?: string }; Returns: Json }
+      events_save_material: {
+        Args: {
+          p_case: string
+          p_code: string
+          p_pin: string
+          p_questions: string
+          p_revision: number
+          p_token: string
+        }
+        Returns: undefined
+      }
+      events_lookup: {
+        Args: { p_name: string; p_token: string }
+        Returns: Json
+      }
+      events_screen: {
+        Args: { p_pin?: string; p_token: string }
+        Returns: Json
+      }
       apply_sensus_sync_items: { Args: { p_item_ids: string[] }; Returns: Json }
       calculate_age: { Args: { birth: string }; Returns: number }
+      can_manage_absensi_planning: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      change_generus_activities: {
+        Args: {
+          p_changes?: Json
+          p_expected_revision: number
+          p_id: string
+          p_scope: string
+        }
+        Returns: number
+      }
+      create_generus_activities: {
+        Args: {
+          p_activity: Json
+          p_id: string
+          p_repeat?: string
+          p_repeat_until?: string
+        }
+        Returns: string
+      }
+      delete_absensi_kanban_card: {
+        Args: { p_expected_revision: number; p_id: string }
+        Returns: undefined
+      }
       delete_unmatched_attendance: {
         Args: { p_attendance_id: string }
         Returns: boolean
@@ -1987,6 +2184,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      move_absensi_kanban_card: {
+        Args: {
+          p_before_id?: string
+          p_expected_revision: number
+          p_id: string
+          p_status: string
+        }
+        Returns: undefined
+      }
       normalize_participant_name: { Args: { input: string }; Returns: string }
       preview_sensus_sync_revert: { Args: { p_run_id: string }; Returns: Json }
       promote_eligible_gpn: {
@@ -2041,6 +2247,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      save_absensi_kanban_card: {
+        Args: {
+          p_card: Json
+          p_expected_revision?: number
+          p_id: string
+          p_status?: string
+        }
+        Returns: string
       }
       search_form_participants: {
         Args: { p_form_id: string; p_query?: string }
