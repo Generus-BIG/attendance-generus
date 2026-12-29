@@ -1,389 +1,306 @@
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Menu, Moon, Sun } from 'lucide-react'
+import {
+  ArrowUp,
+  ArrowUpRight,
+  CirclePlay,
+  Menu,
+  Moon,
+  Plus,
+  Sun,
+  X,
+} from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
 import { useTheme } from '@/context/theme-provider'
 import { Button } from '@/components/ui/button'
 import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet'
-import { ChartStory } from './components/chart-story'
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import { ProductPreview } from './components/product-preview'
+import { Workflow } from './components/workflow'
+import { WorkspaceDemos } from './components/workspace-demos'
+import './landing.css'
 
 const navigation = [
-  { label: 'Attendance', href: '#absensi' },
+  { label: 'Alur kerja', href: '#alur-kerja' },
+  { label: 'Absensi', href: '#absensi' },
   { label: 'LUPG', href: '#lupg' },
-  { label: 'Workflow', href: '#alur-kerja' },
-]
-
-const workflow = [
-  {
-    title: 'Keep records current',
-    description: 'Update participants, groups, and categories in Absensi.',
-  },
-  {
-    title: 'Record each meeting',
-    description: 'Collect attendance and use the recap to guide follow-up.',
-  },
-  {
-    title: 'Complete the month',
-    description: 'Prepare and submit each group’s report in LUPG.',
-  },
-  {
-    title: 'Review together',
-    description: 'Use the village overview to discuss progress and next steps.',
-  },
+  { label: 'Tanya jawab', href: '#tanya-jawab' },
 ]
 
 const questions = [
   {
-    question: 'Who can use the dashboard?',
+    question: 'Siapa yang bisa masuk ke dashboard?',
     answer:
-      'Desa BIG administrators and assigned group teams. Sign in with your existing account; your role and group determine the workspaces and menus available to you.',
+      'Gunakan akun yang diberikan oleh pengurus Desa BIG. Admin dan Super Admin dapat meninjau data lintas kelompok. Team Manager mengelola peserta, kehadiran, dan laporan bulanan kelompoknya sendiri.',
   },
   {
-    question: 'How are Absensi and LUPG different?',
+    question: 'Mengapa menu di akun saya berbeda?',
     answer:
-      'Absensi MuMiBig handles participant records and meeting attendance. LUPG brings together monthly group reports, program progress, and village reviews.',
+      'Menu mengikuti peran dan kelompok yang ditugaskan. Member hanya dapat melihat data Absensi. Akun MT khusus untuk PHQ, APR Intensif, dan AR Intensif di kelompoknya. Jika penugasan Anda keliru, hubungi pengurus Desa BIG.',
   },
   {
-    question: 'Do participants need an account to record attendance?',
+    question: 'Apakah peserta perlu akun untuk mengisi absensi?',
     answer:
-      'No. Participants can use the attendance form link shared for an active meeting. The dashboard is for the teams managing and reviewing those records.',
+      'Tidak. Buka tautan formulir yang dibagikan untuk pertemuan tersebut selagi formulir masih aktif. Jika tautan sudah ditutup atau nama Anda belum terdaftar, hubungi pengurus kelompok.',
   },
   {
-    question: 'Do reports fill themselves in?',
+    question: 'Apakah data Absensi otomatis mengisi laporan LUPG?',
     answer:
-      'Generus census counts follow participant records automatically. Groups still complete their monthly report, enter educator counts, and submit it when ready.',
+      'Sensus Generus mengikuti data peserta aktif yang masuk perhitungan sensus. Status hadir atau izin tidak mengubah jumlah peserta. Tim kelompok tetap mengisi jumlah pendidik MT dan MS, data kehadiran, capaian program, dan bagian laporan lainnya.',
   },
   {
-    question: 'Can a submitted report be corrected?',
+    question: 'Bagaimana jika laporan yang sudah selesai perlu diperbaiki?',
     answer:
-      'Submitted reports are locked for review. An administrator can reopen a report when the group needs to make a correction.',
+      'Buka Laporan Bulanan untuk kelompok dan bulan yang sesuai. Anda masih bisa memperbaiki laporan berstatus Selesai selama tidak terkunci. Jika tertulis Terkunci, hubungi admin untuk membuka kuncinya.',
   },
   {
-    question: 'Can we use the recap in a meeting?',
+    question: 'Bagaimana cara membawa rekap ke musyawarah?',
     answer:
-      'Yes. LUPG includes a presentation view and PowerPoint export. Authorized users can also share a read-only presentation link.',
+      'Di menu Presentasi LUPG, pilih periode dan slide yang ingin dibahas. Tampilkan langsung atau unduh sebagai file PowerPoint (.pptx). Pengguna yang berwenang juga bisa membagikan tautan presentasi hanya untuk dilihat.',
   },
 ]
 
-function ScrollText({ text }: { text: string }) {
-  const words = text.split(' ')
-
-  return words.map((word, index) => (
-    <span
-      key={`${index}-${word}`}
-      className='landing-scroll-word'
-      style={
-        {
-          '--word-start': `${10 + (index / words.length) * 25}%`,
-          '--word-end': `${15 + (index / words.length) * 25}%`,
-        } as CSSProperties
-      }
+function Brand() {
+  return (
+    <a
+      href='#top'
+      className='landing-brand'
+      aria-label='Generus Desa BIG, kembali ke atas'
     >
-      {word}
-      {index < words.length - 1 ? ' ' : ''}
-    </span>
-  ))
+      <img
+        src='/images/landing/generus-desa-big.png'
+        width={466}
+        height={393}
+        alt=''
+      />
+      <span>
+        Generus <span>Desa BIG</span>
+      </span>
+    </a>
+  )
 }
 
-function LandingHeader({ dashboardLabel }: { dashboardLabel: string }) {
+function DashboardLink({ compact = false }: { compact?: boolean }) {
+  const signedIn = useAuthStore((state) => Boolean(state.auth.accessToken))
+  const label = signedIn ? 'Buka dashboard' : 'Masuk ke dashboard'
+  return (
+    <Button
+      asChild
+      className={compact ? 'landing-button landing-compact' : 'landing-button'}
+    >
+      <Link to='/admin' preload={false}>
+        {compact ? (signedIn ? 'Dashboard' : 'Masuk') : label}
+        <ArrowUpRight aria-hidden='true' />
+      </Link>
+    </Button>
+  )
+}
+
+function LandingHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const followingLink = useRef(false)
   const { resolvedTheme, setTheme } = useTheme()
   const isDark = resolvedTheme === 'dark'
 
   return (
     <header className='landing-header'>
-      <div className='landing-container flex h-18 items-center justify-between gap-4'>
-        <a
-          href='#top'
-          className='landing-wordmark'
-          aria-label='Generus Desa BIG, home'
-        >
-          <span>Generus</span>
-          <span className='landing-wordmark-divider' aria-hidden='true'>
-            /
-          </span>
-          <span className='text-sm font-normal text-muted-foreground'>
-            Desa BIG
-          </span>
-        </a>
-        <nav
-          className='hidden items-center gap-7 lg:flex'
-          aria-label='Main navigation'
-        >
+      <div className='landing-container landing-header-inner'>
+        <Brand />
+        <nav className='landing-navigation' aria-label='Navigasi utama'>
           {navigation.map((item) => (
-            <a key={item.href} href={item.href} className='landing-nav-link'>
+            <a key={item.href} href={item.href}>
               {item.label}
             </a>
           ))}
         </nav>
-        <div className='flex items-center gap-2'>
+        <div className='landing-tools'>
           <Button
             variant='ghost'
             size='icon'
-            className='size-11'
-            aria-label={
-              isDark ? 'Switch to light theme' : 'Switch to dark theme'
-            }
+            className='landing-icon'
+            aria-label={isDark ? 'Gunakan tema terang' : 'Gunakan tema gelap'}
             onClick={() => setTheme(isDark ? 'light' : 'dark')}
           >
             {isDark ? <Sun aria-hidden='true' /> : <Moon aria-hidden='true' />}
           </Button>
-          <Button asChild className='hidden h-11 sm:inline-flex'>
-            <Link to='/admin' preload={false}>
-              {dashboardLabel}
-            </Link>
-          </Button>
-          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-            <SheetTrigger asChild>
+          <DashboardLink compact />
+          <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+            <PopoverTrigger asChild>
               <Button
-                variant='outline'
+                variant='ghost'
                 size='icon'
-                className='size-11 lg:hidden'
-                aria-label='Open navigation menu'
+                className='landing-icon landing-menu-trigger'
+                aria-label={menuOpen ? 'Tutup menu' : 'Buka menu'}
               >
-                <Menu aria-hidden='true' />
+                {menuOpen ? (
+                  <X aria-hidden='true' />
+                ) : (
+                  <Menu aria-hidden='true' />
+                )}
               </Button>
-            </SheetTrigger>
-            <SheetContent className='landing-theme landing-mobile-menu w-[min(88vw,24rem)] motion-reduce:animate-none'>
-              <SheetHeader className='pt-14'>
-                <SheetTitle>Generus Desa BIG</SheetTitle>
-                <SheetDescription>
-                  Absensi MuMiBig attendance and LUPG monthly reports.
-                </SheetDescription>
-              </SheetHeader>
-              <nav
-                className='flex flex-col gap-2 px-4'
-                aria-label='Mobile navigation'
-              >
+            </PopoverTrigger>
+            <PopoverContent
+              className='landing-theme landing-menu'
+              align='end'
+              sideOffset={10}
+              aria-label='Menu'
+              onCloseAutoFocus={(event) => {
+                if (followingLink.current) event.preventDefault()
+                followingLink.current = false
+              }}
+            >
+              <nav aria-label='Navigasi utama'>
                 {navigation.map((item) => (
-                  <SheetClose asChild key={item.href}>
-                    <a className='landing-mobile-link' href={item.href}>
-                      {item.label}
-                    </a>
-                  </SheetClose>
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => {
+                      followingLink.current = true
+                      setMenuOpen(false)
+                    }}
+                  >
+                    {item.label}
+                  </a>
                 ))}
-                <SheetClose asChild>
-                  <Button asChild className='mt-5 h-12'>
-                    <Link to='/admin' preload={false}>
-                      {dashboardLabel}
-                    </Link>
-                  </Button>
-                </SheetClose>
               </nav>
-            </SheetContent>
-          </Sheet>
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
     </header>
   )
 }
 
-export function LandingPage() {
-  const signedIn = useAuthStore((state) => Boolean(state.auth.accessToken))
-  const dashboardLabel = signedIn ? 'Open dashboard' : 'Sign in to dashboard'
+function Hero() {
+  const { resolvedTheme } = useTheme()
+  const scene = resolvedTheme === 'dark' ? 'malam' : 'pagi'
 
   return (
+    <section className='landing-hero' aria-labelledby='landing-title'>
+      <picture>
+        <source
+          media='(max-width: 800px)'
+          srcSet={`/images/landing/desa-${scene}-kecil.webp`}
+        />
+        <img
+          key={scene}
+          src={`/images/landing/desa-${scene}.webp`}
+          alt=''
+          width={1774}
+          height={887}
+          fetchPriority='high'
+        />
+      </picture>
+      <svg className='landing-birds' viewBox='0 0 158 82' aria-hidden='true'>
+        <path d='M5 58q10-7 20 1 8-12 25-9-17 1-24 15Q15 54 5 58Z' />
+        <path d='M51 23q11-5 20 3 12-12 27-8-18 1-27 14-7-11-20-9Z' />
+        <path d='M113 49q10-3 16 3 6-8 17-8-10 2-17 12-6-6-16-7Z' />
+      </svg>
+      <div className='landing-container'>
+        <h1 id='landing-title'>
+          Dari daftar hadir
+          <br /> ke rekap desa.
+        </h1>
+        <p>
+          Tim kelompok mencatat kehadiran di <strong>Absensi MuMiBig</strong>.
+          Pengurus Desa BIG meninjau laporan bulanan dan capaian program di{' '}
+          <strong>LUPG</strong>.
+        </p>
+        <div className='landing-actions'>
+          <DashboardLink />
+          <Button
+            asChild
+            variant='outline'
+            className='landing-button landing-demo-link'
+          >
+            <a href='#absensi'>
+              <CirclePlay aria-hidden='true' />
+              Coba demo
+            </a>
+          </Button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Questions() {
+  return (
+    <section
+      id='tanya-jawab'
+      tabIndex={-1}
+      className='landing-container landing-questions'
+      aria-labelledby='questions-title'
+    >
+      <div>
+        <h2 id='questions-title'>Tanya jawab</h2>
+        <p>
+          Belum punya akun? Hubungi pengurus Desa BIG untuk mendapatkan akses.
+        </p>
+      </div>
+      <div className='landing-faq'>
+        {questions.map(({ question, answer }) => (
+          <details key={question}>
+            <summary>
+              {question}
+              <Plus aria-hidden='true' />
+            </summary>
+            <p>{answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export function LandingPage() {
+  return (
     <div id='top' className='landing-theme landing-page'>
-      <a href='#konten' className='landing-skip-link'>
-        Skip to content
+      <a href='#konten' className='landing-skip'>
+        Lewati ke konten
       </a>
-      <LandingHeader dashboardLabel={signedIn ? 'Open dashboard' : 'Sign In'} />
+      <LandingHeader />
       <main id='konten' tabIndex={-1}>
-        <section
-          className='landing-container landing-hero'
-          aria-labelledby='landing-title'
-        >
-          <div className='landing-hero-copy'>
-            <h1 id='landing-title'>
-              Every meeting.
-              <br />
-              Every month.
-              <br />
-              <span>One clear picture.</span>
-            </h1>
-            <p className='landing-hero-description'>
-              Keep attendance together in Absensi MuMiBig. Bring monthly
-              progress into focus with LUPG. A shared place for the people
-              supporting Desa BIG.
-            </p>
-            <div className='landing-hero-actions'>
-              <Button asChild size='lg' className='h-12 px-6'>
-                <Link to='/admin' preload={false}>
-                  {dashboardLabel}
-                </Link>
-              </Button>
-              <a href='#ruang-kerja' className='landing-text-link'>
-                Explore the workspaces
-              </a>
-            </div>
-            <p className='landing-hero-note'>
-              For Desa BIG administrators and group teams.
-            </p>
-          </div>
-          <div className='landing-hero-preview'>
-            <ProductPreview />
-          </div>
-        </section>
-
-        <section
-          id='ruang-kerja'
-          className='landing-container landing-workspaces'
-          aria-labelledby='workspaces-title'
-        >
-          <div className='landing-section-intro'>
-            <h2 id='workspaces-title' data-scroll-copy>
-              <ScrollText text='Close to the details. Clear on the bigger picture.' />
-            </h2>
-            <p>
-              From recording a meeting to reviewing a month, each workspace has
-              a clear job. Your team works with the same participant records and
-              a shared view of progress.
-            </p>
-          </div>
-
-          <article
-            id='absensi'
-            className='landing-workspace'
-            aria-labelledby='absensi-title'
-          >
-            <div className='landing-workspace-heading'>
-              <h3 id='absensi-title' data-scroll-copy>
-                <ScrollText text='A clear record of who showed up.' />
-              </h3>
-              <p>
-                Keep participant records current, record each meeting, and use
-                the recap to guide follow-up.
-              </p>
-            </div>
-            <ChartStory workspace='absensi' />
-          </article>
-
-          <article
-            id='lupg'
-            className='landing-workspace landing-lupg-workspace'
-            aria-labelledby='lupg-title'
-          >
-            <div className='landing-workspace-heading'>
-              <h3 id='lupg-title' data-scroll-copy>
-                <ScrollText text='Bring the month into perspective.' />
-              </h3>
-              <p>
-                Bring group reports into a village overview, review progress
-                together, and take the recap into your next presentation.
-              </p>
-            </div>
-            <ChartStory workspace='lupg' />
-          </article>
-        </section>
-
-        <section
-          id='alur-kerja'
-          className='landing-workflow-section'
-          aria-labelledby='workflow-title'
-        >
-          <div className='landing-container'>
-            <div className='landing-workflow-heading'>
-              <h2 id='workflow-title'>
-                Good records.
-                <br />
-                More useful conversations.
-              </h2>
-              <p>
-                Give every group a place to contribute and every review a clear
-                starting point.
-              </p>
-            </div>
-            <ol className='landing-workflow'>
-              {workflow.map((step) => (
-                <li key={step.title}>
-                  <h3>{step.title}</h3>
-                  <p>{step.description}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section
-          className='landing-container landing-questions'
-          aria-labelledby='questions-title'
-        >
-          <div className='landing-questions-intro'>
-            <h2 id='questions-title'>Before you sign in.</h2>
-            <p>
-              A few things to know about accounts, attendance, and monthly
-              reporting.
-            </p>
-            <p>Need an account? Contact your Desa BIG administrator.</p>
-          </div>
-          <dl className='landing-question-list'>
-            {questions.map(({ question, answer }) => (
-              <div key={question}>
-                <dt>{question}</dt>
-                <dd>{answer}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
+        <Hero />
+        <div id='ruang-kerja' tabIndex={-1}>
+          <Workflow />
+          <WorkspaceDemos />
+          <ProductPreview />
+        </div>
+        <Questions />
         <section
           className='landing-container landing-access'
           aria-labelledby='access-title'
         >
-          <div className='landing-access-content'>
-            <div className='landing-access-copy'>
-              <h2 id='access-title'>
-                Your next meeting.
-                <br />
-                Your next month.
-                <br />
-                Start here.
-              </h2>
-              <p>Open your workspace and pick up where your team left off.</p>
-              <div className='landing-access-action'>
-                <Button
-                  asChild
-                  size='lg'
-                  variant='secondary'
-                  className='h-12 px-7'
-                >
-                  <Link to='/admin' preload={false}>
-                    {dashboardLabel}
-                  </Link>
-                </Button>
-                <p>Use your assigned Desa BIG account.</p>
-              </div>
-            </div>
-            <img
-              className='landing-access-image'
-              src='/images/landing/community-meeting.png'
-              alt='Illustration of a community team planning a gathering around a warmly lit table.'
-              width={1536}
-              height={1024}
-              loading='lazy'
-              decoding='async'
-            />
+          <img
+            src='/images/landing/musyawarah.webp'
+            alt=''
+            width={1080}
+            height={720}
+            loading='lazy'
+            decoding='async'
+          />
+          <div>
+            <h2 id='access-title'>
+              Buka ruang kerja
+              <br />
+              Generus Desa BIG.
+            </h2>
+            <p>
+              Masuk dengan akun Anda untuk melanjutkan pekerjaan bersama tim
+              kelompok dan pengurus desa.
+            </p>
+            <DashboardLink />
           </div>
         </section>
       </main>
       <footer className='landing-container landing-footer'>
-        <div className='flex flex-col gap-1'>
-          <p className='font-semibold'>Generus Desa BIG</p>
-          <p className='text-sm text-muted-foreground'>
-            Absensi MuMiBig · LUPG
-          </p>
-        </div>
-        <a href='#top' className='landing-nav-link'>
-          Back to top
+        <Brand />
+        <a href='#top'>
+          Kembali ke atas <ArrowUp size={18} aria-hidden='true' />
         </a>
       </footer>
     </div>
