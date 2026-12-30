@@ -37,9 +37,7 @@ function PhotoResult({
       <button
         type='button'
         aria-pressed={selected}
-        aria-label={
-          'Use ' + (photo.alt || 'photo') + ' by ' + photo.banner.name
-        }
+        aria-label={'Use ' + (photo.alt || 'photo')}
         disabled={failed}
         onClick={choose}
         className='group relative flex aspect-[5/3] w-full items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -64,8 +62,8 @@ function PhotoResult({
           </span>
         )}
       </button>
-      <div className='mt-1 text-xs leading-relaxed text-muted-foreground'>
-        <PhotoCredit english banner={photo.banner} />
+      <div className='mt-1 text-xs text-muted-foreground'>
+        <PhotoCredit banner={photo.banner} />
       </div>
     </li>
   )
@@ -135,7 +133,7 @@ export function BannerPicker({
         )}
         <div className='min-w-28 flex-1 text-xs leading-relaxed text-muted-foreground'>
           {banner ? (
-            <PhotoCredit banner={banner} english />
+            <PhotoCredit banner={banner} />
           ) : (
             <>
               <p className='text-sm font-medium text-foreground'>

@@ -104,7 +104,7 @@ export function PublicFormPage({ slug }: PublicFormPageProps) {
           </div>
         </article>
       ) : (
-        <PublicAttendanceForm formConfig={formConfig} />
+        <PublicAttendanceForm key={formConfig.id} formConfig={formConfig} />
       )}
       {formConfig && (
         <footer className='roll-footer'>

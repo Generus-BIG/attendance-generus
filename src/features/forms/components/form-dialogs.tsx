@@ -31,10 +31,13 @@ import { Textarea } from '@/components/ui/textarea'
 import { kategoriOptions } from '../../participants/data/data'
 import { useFormsContext } from '../context/forms-context'
 import { useBannerSelection } from '../use-banner-selection'
+import { useVenue } from '../use-venue'
+import { missingVenueColumn, venueMigrationMessage } from '../venue-error'
 import { BannerPicker } from './banner-picker'
 import { FormTypeSelector } from './form-type-selector'
 import './public-attendance.css'
 import { AttendanceBanner } from './twilight'
+import { VenueField } from './venue-field'
 
 // Zod schema for the form creation/editing
 const formSchema = z.object({
@@ -60,6 +63,7 @@ interface FormDialogsProps {
 export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
   const { createForm, updateForm } = useFormsContext()
   const { role, kelompok: userKelompok } = usePermissions()
+  const venue = useVenue(formToEdit?.venue)
   const selection = useBannerSelection(formToEdit?.banner)
   const isEditing = !!formToEdit
   const isTeamManager = role === 'team_manager'
@@ -152,7 +156,7 @@ export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
   }, [isTeamManager, watchFormType, userKelompok, kelompokOptions, form])
 
   const onSubmit = async (values: FormValues) => {
-    if (selection.pending) return
+    if (!venue.valid || selection.pending) return
     try {
       // Combine date and time
       const datetime = new Date(`${values.date}T${values.time}`)
@@ -160,6 +164,7 @@ export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
       if (isEditing && formToEdit) {
         await updateForm({
           ...formToEdit,
+          venueChange: venue.changed ? venue.value : undefined,
           bannerChange:
             selection.banner === (formToEdit.banner ?? undefined)
               ? undefined
@@ -178,6 +183,7 @@ export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
         toast.success('Form updated successfully')
       } else {
         await createForm({
+          venue: venue.value,
           banner: selection.banner,
           title: values.title,
           description: values.description,
@@ -193,7 +199,11 @@ export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
       }
       setOpen(false)
     } catch (_error) {
-      toast.error('Failed to save form')
+      toast.error(
+        missingVenueColumn(_error)
+          ? venueMigrationMessage(false)
+          : 'Failed to save form'
+      )
     }
   }
 
@@ -340,11 +350,13 @@ export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
               </summary>
               <div className='roll-sheet mt-3'>
                 <AttendanceBanner
+                  place={venue.value?.name}
                   banner={selection.banner}
                   title={title || 'Judul formulir'}
                 />
               </div>
             </details>
+            <VenueField field={venue} disabled={form.formState.isSubmitting} />
             {/* Row 4: Date + Time + Active (3 cols) */}
             <div className='grid gap-4 sm:grid-cols-3'>
               <FormField
@@ -450,7 +462,11 @@ export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
               </Button>
               <Button
                 type='submit'
-                disabled={selection.pending || form.formState.isSubmitting}
+                disabled={
+                  !venue.valid ||
+                  selection.pending ||
+                  form.formState.isSubmitting
+                }
               >
                 {isEditing ? 'Simpan Perubahan' : 'Buat Form'}
               </Button>

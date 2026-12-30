@@ -61,7 +61,7 @@ function RegisterPage() {
   return (
     <div className='flex min-h-dvh w-full flex-col bg-background p-0 sm:bg-zinc-50/50 sm:p-8 md:p-12 dark:sm:bg-zinc-950/50'>
       <div className='mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center sm:block'>
-        <RegisterParticipantForm formConfig={formConfig} />
+        <RegisterParticipantForm key={formConfig.id} formConfig={formConfig} />
 
         <div className='mt-8 pb-8 text-center sm:pb-0'>
           <p className='text-[13px] font-medium text-zinc-400 dark:text-zinc-500'>

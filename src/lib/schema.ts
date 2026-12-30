@@ -52,7 +52,16 @@ export const formBannerSchema = z.object({
 })
 export type FormBanner = z.infer<typeof formBannerSchema>
 
+export const venueSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  radius: z.number().int().min(1).max(100000),
+})
+export type Venue = z.infer<typeof venueSchema>
+
 export const attendanceFormConfigSchema = z.object({
+  venue: venueSchema.nullish(),
   banner: formBannerSchema.nullish().catch(null),
   id: z.string(),
   title: z.string().min(1, 'Judul wajib diisi'),

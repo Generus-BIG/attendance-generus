@@ -10,6 +10,7 @@ import {
 import { supabase } from '../../../lib/supabase'
 
 type FormUpdate = AttendanceFormConfig & {
+  venueChange?: AttendanceFormConfig['venue']
   bannerChange?: AttendanceFormConfig['banner']
 }
 
@@ -85,6 +86,7 @@ export function FormsProvider({ children }: { children: ReactNode }) {
         id: item.id,
         title: item.title,
         description: item.description,
+        venue: item.venue,
         banner: item.banner,
         date: item.date,
         isActive: item.is_active,
@@ -106,11 +108,14 @@ export function FormsProvider({ children }: { children: ReactNode }) {
     },
   })
 
+  // The calling dialog owns save errors, including migration guidance.
   const createFormMutation = useMutation({
+    onError: undefined,
     mutationFn: async (newForm: Partial<AttendanceFormConfig>) => {
       const payload = {
         title: newForm.title,
         description: newForm.description,
+        ...(newForm.venue && { venue: newForm.venue }),
         banner: newForm.banner,
         date: newForm.date,
         is_active: newForm.isActive,
@@ -133,8 +138,12 @@ export function FormsProvider({ children }: { children: ReactNode }) {
   const { mutateAsync: createForm } = createFormMutation
 
   const updateFormMutation = useMutation({
+    onError: undefined,
     mutationFn: async (updatedForm: FormUpdate) => {
       const payload = {
+        ...(updatedForm.venueChange !== undefined && {
+          venue: updatedForm.venueChange,
+        }),
         ...(updatedForm.bannerChange !== undefined && {
           banner: updatedForm.bannerChange,
         }),

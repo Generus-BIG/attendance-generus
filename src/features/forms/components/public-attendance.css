@@ -93,6 +93,26 @@
   );
   color: #fffefa;
 }
+/* Never paint the illustration palette beneath a pending custom image. */
+.roll-header[data-loading='true'],
+.roll-header[data-custom='true'] {
+  background: #30414c;
+}
+.roll-credit {
+  margin-top: 6px;
+  min-height: 24px;
+  color: rgb(255 255 255 / 0.78);
+  font-size: 0.75rem;
+  text-shadow: 0 1px 3px #031622;
+}
+.roll-credit a {
+  display: inline-block;
+  padding-block: 4px;
+  max-width: 100%;
+}
+.roll-credit a:is(:hover, :focus-visible) {
+  color: white;
+}
 .roll-skyline {
   width: 100%;
   position: absolute;
@@ -188,29 +208,32 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, #041623db, #041623a6 64%, #04162314),
+    linear-gradient(90deg, #041623db, #041623ae 64%, #04162396),
     linear-gradient(transparent 62%, #041623b3);
   border-bottom: 5px solid #092737;
 }
-.roll-credit {
-  padding: 4px var(--roll-gutter);
-  color: var(--roll-soft);
-  font-size: 0.8125rem;
-  background: var(--roll-paper);
-  border-bottom: 1px solid var(--roll-hairline);
-}
-.roll-credit a {
-  display: inline-block;
-  padding-block: 7px;
-  max-width: 100%;
-}
 
+.roll-header[data-custom='true'] .roll-heading {
+  width: 100%;
+  padding-right: var(--roll-gutter);
+}
+.roll-place {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.91rem;
+  line-height: 1.4;
+  margin-top: 8px;
+}
+.roll-place svg {
+  flex-shrink: 0;
+}
 /* The ledge is reserved space along the skyline, never over a field. */
 .roll-ledge {
   position: absolute;
   bottom: 1.1cqw;
   left: var(--roll-gutter);
-  --stride: clamp(0px, 42cqw - 52px, 148px);
+  --stride: max(0px, 50cqw - var(--roll-gutter) - 43px);
 }
 .roll-ledge[data-gray='true'] {
   left: auto;
@@ -234,12 +257,24 @@
   outline: 2px solid var(--roll-sand);
   outline-offset: 1px;
 }
-.roll-ledge[data-direction='right'] .roll-cat {
-  transform: translateX(var(--stride));
+
+.roll-ledge[data-bottom='true'] {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  flex: 1;
+  container-type: inline-size;
 }
-.roll-ledge[data-direction='right'] .tabby {
-  transform: scaleX(-1);
+.roll-ledge[data-bottom='true'] button {
+  --stride: max(0px, 100cqw - 48px);
 }
+.roll-ledge[data-bottom='true'] .tabby svg {
+  filter: hue-rotate(232deg) saturate(0.8);
+}
+.roll-ledge[data-bottom='true'] button:focus-visible {
+  outline-color: var(--roll-ring);
+}
+
 .tabby {
   display: block;
 }
@@ -247,6 +282,25 @@
   position: absolute;
   top: 1px;
   left: 17px;
+  pointer-events: none;
+}
+.tabby-heart:nth-of-type(2) {
+  left: 1px;
+  top: 6px;
+  rotate: -18deg;
+  animation-delay: 80ms;
+}
+.tabby-heart:nth-of-type(3) {
+  left: 33px;
+  top: 6px;
+  rotate: 18deg;
+  animation-delay: 160ms;
+}
+.roll-cat[data-reaction='3'] .tabby-heart:first-of-type {
+  top: -4px;
+}
+.roll-ledge[data-bottom='true'] .tabby-heart path {
+  fill: #c04d82;
 }
 .tabby-tail {
   transform-origin: 23px 15px;
@@ -254,31 +308,43 @@
 .tabby-eyes {
   transform-origin: 7px 11px;
 }
+
 .roll-header[data-success='true'] .roll-heading {
-  padding: 18px 0 50px;
-  margin-inline: auto;
-  width: auto;
+  width: 100%;
+  padding: 28px var(--roll-gutter) 56px;
+  text-align: center;
+}
+.roll-recorded {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 1.16rem;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+}
+.roll-header[data-success='true'] .roll-skyline {
+  opacity: 0.72;
+}
+.roll-header[data-success='true'][data-custom='false'] .roll-heading {
+  align-self: start;
+  padding-top: 21px;
+}
+.roll-receipt-date {
+  margin-top: 8px;
+  color: var(--roll-sand);
+  font-size: 0.9rem;
 }
 .roll-seal {
-  position: relative;
   display: grid;
   place-items: center;
-  width: 80px;
-  height: 80px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: var(--roll-sand);
-  color: #124b4b;
-  box-shadow:
-    0 0 0 7px #ffdd9722,
-    0 0 0 8px #ffecba47,
-    0 0 36px -6px #ffd8995e;
+  color: #183444;
 }
-.roll-rays {
-  position: absolute;
-  width: 160px;
-  max-width: none;
-  pointer-events: none;
-}
+
 .roll-thanks {
   text-align: center;
   padding: 30px var(--roll-gutter) 36px;
@@ -286,19 +352,39 @@
   font-size: 1rem;
   line-height: 1.65;
 }
-.roll-recorded {
-  font-size: 0.875rem;
-  font-weight: 650;
-  color: var(--roll-brand);
-}
+
 .roll-thanks h1 {
-  color: var(--roll-ink);
-  margin: 15px auto;
+  color: var(--roll-soft);
+  margin: 0 auto 16px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-size: 1.05rem;
 }
 .roll-thanks h1 span {
   display: block;
-  color: var(--roll-brand);
+  margin-top: 6px;
+  color: #263f57;
+  font-size: clamp(1.5rem, 6cqw, 1.9rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
 }
+.roll-thanks {
+  --roll-brand: #425e76;
+  --roll-copy: #45596c;
+  --roll-soft: #586b7b;
+}
+.dark .roll-thanks {
+  --roll-brand: #cedbef;
+  --roll-copy: #ccdae7;
+  --roll-soft: #b2c7d2;
+}
+.dark .roll-thanks h1 span {
+  color: #eef5fd;
+}
+.roll-receipt .roll-repeat {
+  color: var(--roll-copy);
+}
+
 .roll-thanks h1:focus {
   outline: none;
 }
@@ -389,8 +475,7 @@
   border-radius: 12px;
 }
 @container (max-width:480px) {
-  .roll-heading h1,
-  .roll-thanks h1 {
+  .roll-heading h1 {
     font-size: 1.68rem;
   }
   .roll-heading {
@@ -403,17 +488,9 @@
   .roll-header {
     background: linear-gradient(165deg, #092737 5%, #0c3a4a 63%, #267d83);
   }
-  .roll-seal {
-    width: 65px;
-    height: 65px;
-  }
-  .roll-rays {
-    width: 125px;
-  }
 }
 @container (max-width:359px) {
-  .roll-heading h1,
-  .roll-thanks h1 {
+  .roll-heading h1 {
     font-size: 1.5rem;
   }
 }
@@ -442,38 +519,68 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  button.roll-cat {
-    transition: transform 2.6s linear;
+  .roll-header:has(button.roll-cat)::after {
+    content: '♥';
+    position: absolute;
+    bottom: calc(1.1cqw + 27px);
+    left: 50%;
+    pointer-events: none;
+    color: #ffbea9;
+    animation: roll-greet 12s ease-in-out infinite;
+    opacity: 0;
   }
-  @starting-style {
-    .roll-ledge[data-direction='left'] button.roll-cat {
-      transform: translateX(var(--stride));
-    }
+  button.roll-cat {
+    animation: roll-stroll 12s linear infinite;
+  }
+  button.roll-cat .tabby {
+    animation: roll-face 12s steps(1) infinite;
+  }
+  .roll-ledge[data-bottom='true'] button {
+    animation: roll-pounce 7s ease-in-out infinite;
+  }
+  .roll-ledge[data-bottom='true'] button .tabby {
+    animation-duration: 7s;
+  }
+  /* Reactions run on the sprite, independent of the two walking tracks. */
+  button.roll-cat:focus-visible,
+  button.roll-cat:focus-visible .tabby,
+  .roll-ledge[data-bottom='true'] button[aria-pressed='true'],
+  .roll-ledge[data-bottom='true'] button[aria-pressed='true'] .tabby {
+    animation-play-state: paused;
+  }
+  .roll-cat[data-reaction='1'] .tabby > svg {
+    animation: roll-hop 0.5s ease-out;
+  }
+  .roll-cat[data-reaction='2'] .tabby > svg {
+    transform-origin: bottom;
+    animation: roll-wiggle 0.58s ease-in-out;
+  }
+  .roll-cat[data-reaction='3'] .tabby > svg {
+    transform-origin: bottom;
+    animation: roll-bounce 0.75s ease-out;
   }
   .roll-ledge:not([data-direction='rest']) .tabby-step-a {
-    animation: roll-step 0.325s steps(2) 8;
+    animation: roll-step 0.325s steps(2) infinite;
   }
   .roll-ledge:not([data-direction='rest']) .tabby-step-b {
-    animation: roll-step 0.325s steps(2) -0.16s 8;
+    animation: roll-step 0.325s steps(2) -0.16s infinite;
   }
   .tabby-head {
-    animation: roll-nod 1.3s ease-in-out 3;
+    animation: roll-nod 1.3s ease-in-out infinite;
   }
   .tabby-tail {
-    animation: roll-tail 0.94s ease-in-out 5;
+    animation: roll-tail 0.94s ease-in-out infinite;
   }
   .tabby-eyes {
-    animation: roll-blink 2.3s steps(1) 2;
+    animation: roll-blink 2.3s steps(1) infinite;
   }
-  .roll-cat[aria-pressed='true'] .tabby > svg {
-    animation: roll-hop 0.48s ease-out;
-  }
+
   .roll-cat:is(:hover, :focus-visible) .tabby-head {
     transform-origin: 8px 14px;
     rotate: -9deg;
   }
   .tabby-heart {
-    animation: roll-heart 0.35s ease-out;
+    animation: roll-heart 0.72s ease-out backwards;
   }
   .roll-progress::after {
     animation: roll-scan 1.25s ease-in-out infinite alternate;
@@ -488,9 +595,6 @@
   .roll-seal > svg:last-child {
     stroke-dasharray: 28;
     animation: roll-tick 0.38s 0.16s ease-out backwards;
-  }
-  .roll-rays {
-    animation: roll-stamp 0.42s 0.2s ease-out backwards;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -556,6 +660,28 @@
   }
 }
 
+@keyframes roll-wiggle {
+  25%,
+  75% {
+    transform: rotate(-9deg) translateY(-2px);
+  }
+  50% {
+    transform: rotate(9deg) translateY(-3px);
+  }
+}
+@keyframes roll-bounce {
+  12%,
+  54%,
+  92% {
+    transform: scale(1.08, 0.85);
+  }
+  32% {
+    transform: translateY(-12px) rotate(-6deg);
+  }
+  74% {
+    transform: translateY(-7px) rotate(4deg);
+  }
+}
 @keyframes roll-hop {
   40% {
     transform: translateY(-7px);
@@ -563,5 +689,61 @@
   78% {
     transform: scaleY(0.9);
     transform-origin: bottom;
+  }
+}
+
+@keyframes roll-greet {
+  0%,
+  42%,
+  57%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(0.6);
+  }
+  48%,
+  52% {
+    opacity: 1;
+    transform: translate(-50%, -2px);
+  }
+}
+@keyframes roll-stroll {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  43%,
+  57% {
+    transform: translateX(var(--stride));
+  }
+  48%,
+  53% {
+    transform: translateX(var(--stride)) translateY(-2px) rotate(4deg);
+  }
+}
+@keyframes roll-face {
+  0% {
+    transform: scaleX(-1);
+  }
+  57% {
+    transform: scaleX(1);
+  }
+}
+@keyframes roll-pounce {
+  0%,
+  100% {
+    transform: translate(0);
+  }
+  27% {
+    transform: translateX(calc(var(--stride) * 0.65));
+  }
+  34% {
+    transform: translate(calc(var(--stride) * 0.86), -14px);
+  }
+  41%,
+  57% {
+    transform: translateX(var(--stride));
+  }
+  71% {
+    transform: translate(calc(var(--stride) * 0.6), -5px);
   }
 }

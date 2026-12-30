@@ -5,9 +5,10 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
 import { id as idLocale } from 'date-fns/locale'
-import { Check, Loader2, ChevronsUpDown, RotateCcw } from 'lucide-react'
+import { Check, Search, Loader2, ChevronsUpDown, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import {
+  type Venue,
   type FormBanner,
   KELOMPOK,
   KATEGORI,
@@ -51,8 +52,11 @@ import {
   getFormConfiguredKelompok,
   getFormKelompokOptions,
 } from '../form-options'
+import { attendancePosition, locationMessage } from '../location'
 import { submitAttendanceForm, searchParticipants } from '../services'
 import { getRegisterParticipantUrl } from '../utils/public-form-url'
+import { LedgeCat } from './ledge-cat'
+import { LocationNotice } from './location-notice'
 import './public-attendance.css'
 import { AttendanceBanner, Twilight } from './twilight'
 
@@ -81,6 +85,7 @@ type PublicFormValues = z.infer<typeof publicFormSchema>
 interface PublicAttendanceFormProps {
   preview?: boolean
   formConfig: {
+    venue?: Venue | null
     banner?: FormBanner | null
     id: string
     title: string
@@ -138,6 +143,7 @@ export function PublicAttendanceForm({
     },
   })
 
+  const selectedId = form.watch('participantId')
   const attendanceStatus = form.watch('status')
   const permissionReason = form.watch('permissionReason')
   const configuredKelompok = getFormConfiguredKelompok(formConfig)
@@ -179,7 +185,9 @@ export function PublicAttendanceForm({
   async function onSubmit(data: PublicFormValues) {
     setState({ isSubmitting: true })
     try {
+      const position = await attendancePosition(data.status, formConfig.venue)
       await submitAttendanceForm(formConfig.id, {
+        position,
         participantId: data.participantId ?? undefined,
         status: data.status,
         permissionReason: data.permissionReason ?? undefined,
@@ -194,8 +202,12 @@ export function PublicAttendanceForm({
         submittedGender: data.tempGender,
         isSubmitted: true,
       })
-      toast.success('Absensi berhasil dikirim!')
     } catch (_error) {
+      const message = locationMessage(_error)
+      if (message) {
+        form.setError('status', { message })
+        return
+      }
       toast.error('Gagal mengirim absensi. Silakan coba lagi.')
     } finally {
       setState({ isSubmitting: false })
@@ -257,27 +269,17 @@ export function PublicAttendanceForm({
     return (
       <article ref={receipt} className='roll-sheet roll-receipt'>
         <Twilight success banner={formConfig.banner}>
-          <div className='roll-seal' aria-hidden='true'>
-            <svg viewBox='0 0 160 112' className='roll-rays'>
-              <path
-                d='M25 40L14 35M30 74L17 81M133 40L146 35M132 74L143 80M43 17L37 8M118 17L124 8'
-                stroke='#ffdc99'
-                strokeWidth='3'
-                strokeLinecap='round'
-              />
-              <path
-                d='M12 50L14 55L19 57L14 59L12 64L10 59L5 57L10 55ZM147 46L149 50L154 52L149 54L147 59L145 54L140 52L145 50Z'
-                fill='#fff4ca'
-              />
-            </svg>
-            <Check size={42} strokeWidth={2.7} />
+          <div className='roll-recorded'>
+            <span className='roll-seal' aria-hidden>
+              <Check size={22} strokeWidth={2.5} />
+            </span>
+            Absensi tersimpan
           </div>
+          <p className='roll-receipt-date'>
+            {format(new Date(), 'dd MMMM yyyy', { locale: idLocale })}
+          </p>
         </Twilight>
         <div className='roll-thanks'>
-          <div className='roll-recorded'>
-            Absensi tersimpan &middot;{' '}
-            {format(new Date(), 'dd MMM yyyy', { locale: idLocale })}
-          </div>
           <h1 tabIndex={-1}>
             Alhamdulillah,{' '}
             <span>
@@ -337,7 +339,11 @@ export function PublicAttendanceForm({
 
   return (
     <article className='roll-sheet'>
-      <AttendanceBanner banner={formConfig.banner} title={formConfig.title} />
+      <AttendanceBanner
+        place={formConfig.venue?.name}
+        banner={formConfig.banner}
+        title={formConfig.title}
+      />
       <div
         className='roll-fields bg-background px-6 pt-6 pb-8 text-foreground sm:px-8'
         inert={preview}
@@ -370,11 +376,15 @@ export function PublicAttendanceForm({
                             role='combobox'
                             aria-expanded={open}
                             className={cn(
-                              'group h-12 w-full justify-between rounded-lg border-border px-4 font-normal shadow-sm transition-colors hover:bg-muted',
+                              'group h-12 w-full max-w-[23rem] justify-start gap-2.5 rounded-xl border-border px-4 font-normal shadow-sm transition-colors hover:bg-muted',
                               !field.value && 'text-muted-foreground'
                             )}
                           >
-                            <span className='min-w-0 truncate'>
+                            <Search
+                              aria-hidden
+                              className='size-4 text-muted-foreground'
+                            />
+                            <span className='min-w-0 flex-1 truncate text-left text-[15px]'>
                               {field.value || 'Cari nama peserta...'}
                             </span>
                             <ChevronsUpDown className='ml-2 h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180' />
@@ -382,7 +392,7 @@ export function PublicAttendanceForm({
                         </FormControl>
                       </PopoverTrigger>
                       <PopoverContent
-                        className='w-(--radix-popover-trigger-width) max-w-lg overflow-hidden rounded-lg border-border p-0 shadow-xl motion-reduce:animate-none'
+                        className='w-(--radix-popover-trigger-width) max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border-border p-0 shadow-lg motion-reduce:animate-none [&_[data-slot=command-input-wrapper]]:h-12'
                         align='start'
                       >
                         <Command shouldFilter={false} className='bg-popover'>
@@ -396,9 +406,9 @@ export function PublicAttendanceForm({
                             autoCapitalize='words'
                             autoCorrect='off'
                             spellCheck={false}
-                            className='h-12 border-b border-border/70 text-base focus:ring-0 sm:text-sm'
+                            className='h-12 rounded-none text-base focus:ring-0 sm:text-sm'
                           />
-                          <CommandList className='max-h-75 overflow-y-auto'>
+                          <CommandList className='max-h-[min(17rem,40dvh)] overflow-y-auto'>
                             {isLoadingParticipants && (
                               <CommandGroup>
                                 <div className='flex items-center justify-center p-6 text-sm font-medium text-muted-foreground'>
@@ -440,27 +450,30 @@ export function PublicAttendanceForm({
                               {participants.map((participant) => (
                                 <CommandItem
                                   key={participant.id}
-                                  value={participant.name}
+                                  value={participant.id}
                                   onSelect={() =>
                                     handleSelectParticipant(participant)
                                   }
                                   className={cn(
-                                    'my-0.5 flex cursor-pointer items-center rounded-lg px-3.5 py-3 transition-colors',
-                                    participant.name === field.value
+                                    'my-0.5 flex min-h-12 cursor-pointer items-center rounded-lg px-3 py-2 transition-colors',
+                                    participant.id === selectedId
                                       ? 'bg-accent'
                                       : 'aria-selected:bg-accent/60'
                                   )}
                                 >
                                   <div className='flex w-full min-w-0 flex-col gap-0.5'>
-                                    <span className='text-[15px] font-medium'>
+                                    <span className='text-[15px] font-medium wrap-anywhere'>
                                       {participant.name}
                                     </span>
-                                    <span className='font-mono text-[12px] font-medium tracking-wider text-muted-foreground uppercase tabular-nums'>
+                                    <span className='text-[13px] text-muted-foreground'>
                                       {participant.group} &bull;{' '}
                                       {participant.category} &bull;{' '}
                                       {participant.gender === 'L' ? 'L' : 'P'}
                                     </span>
                                   </div>
+                                  {participant.id === selectedId && (
+                                    <Check aria-hidden />
+                                  )}
                                 </CommandItem>
                               ))}
                             </CommandGroup>
@@ -608,6 +621,7 @@ export function PublicAttendanceForm({
                     </FormLabel>
                     <FormControl>
                       <RadioGroup
+                        disabled={isSubmitting}
                         onValueChange={field.onChange}
                         value={field.value || undefined}
                         aria-label='Konfirmasi Kehadiran'
@@ -637,7 +651,12 @@ export function PublicAttendanceForm({
                         </FormItem>
                       </RadioGroup>
                     </FormControl>
-                    <FormMessage />
+                    <LocationNotice
+                      status={attendanceStatus}
+                      venue={formConfig.venue}
+                      submitting={isSubmitting}
+                    />
+                    <FormMessage role='alert' />
                   </FormItem>
                 )}
               />
@@ -709,7 +728,8 @@ export function PublicAttendanceForm({
             </div>
 
             <div className='space-y-6 pt-4 sm:pt-6'>
-              <div className='flex justify-end'>
+              <div className='flex items-end justify-between gap-3'>
+                <LedgeCat resting={false} bottom />
                 <Button
                   type='submit'
                   aria-busy={isSubmitting}

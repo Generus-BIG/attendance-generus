@@ -164,6 +164,7 @@ export type Database = {
           slug: string
           title: string
           updated_at: string
+          venue: Json | null
         }
         ComputedFields: never
         Insert: {
@@ -179,6 +180,7 @@ export type Database = {
           slug: string
           title: string
           updated_at?: string
+          venue?: Json | null
         }
         Update: {
           allowed_categories?: string[] | null
@@ -193,6 +195,7 @@ export type Database = {
           slug?: string
           title?: string
           updated_at?: string
+          venue?: Json | null
         }
         Relationships: [
           {
@@ -1977,55 +1980,6 @@ export type Database = {
       }
     }
     Functions: {
-      delete_attendance_form: { Args: { p_id: string }; Returns: undefined }
-      events_apply: {
-        Args: {
-          p_action: string
-          p_data: Json
-          p_event: string
-          p_request: string
-          p_revision: number
-        }
-        Returns: string
-      }
-      events_calendar: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          id: string
-          starts_on: string
-          title: string
-        }[]
-      }
-      events_duplicate: {
-        Args: {
-          p_config: Json
-          p_prizes: boolean
-          p_request: string
-          p_source: string
-          p_staff: boolean
-        }
-        Returns: string
-      }
-      events_read: { Args: { p_event?: string }; Returns: Json }
-      events_save_material: {
-        Args: {
-          p_case: string
-          p_code: string
-          p_pin: string
-          p_questions: string
-          p_revision: number
-          p_token: string
-        }
-        Returns: undefined
-      }
-      events_lookup: {
-        Args: { p_name: string; p_token: string }
-        Returns: Json
-      }
-      events_screen: {
-        Args: { p_pin?: string; p_token: string }
-        Returns: Json
-      }
       apply_sensus_sync_items: { Args: { p_item_ids: string[] }; Returns: Json }
       calculate_age: { Args: { birth: string }; Returns: number }
       can_manage_absensi_planning: {
@@ -2054,9 +2008,58 @@ export type Database = {
         Args: { p_expected_revision: number; p_id: string }
         Returns: undefined
       }
+      delete_attendance_form: { Args: { p_id: string }; Returns: undefined }
       delete_unmatched_attendance: {
         Args: { p_attendance_id: string }
         Returns: boolean
+      }
+      events_apply: {
+        Args: {
+          p_action: string
+          p_data: Json
+          p_event: string
+          p_request: string
+          p_revision: number
+        }
+        Returns: string
+      }
+      events_calendar: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          starts_on: string
+          title: string
+        }[]
+      }
+      events_duplicate: {
+        Args: {
+          p_config: Json
+          p_prizes: boolean
+          p_request: string
+          p_source: string
+          p_staff: boolean
+        }
+        Returns: string
+      }
+      events_lookup: {
+        Args: { p_name: string; p_token: string }
+        Returns: Json
+      }
+      events_read: { Args: { p_event?: string }; Returns: Json }
+      events_save_material: {
+        Args: {
+          p_case: string
+          p_code: string
+          p_pin: string
+          p_questions: string
+          p_revision: number
+          p_token: string
+        }
+        Returns: undefined
+      }
+      events_screen: {
+        Args: { p_pin?: string; p_token: string }
+        Returns: Json
       }
       fn_lupg_record_monthly_report_edit: {
         Args: { p_action: string; p_report_id: string; p_source_table: string }
@@ -2285,6 +2288,7 @@ export type Database = {
           p_participant_id: string
           p_permission_description?: string
           p_permission_reason?: string
+          p_position?: Json
           p_status: string
           p_temp_category?: string
           p_temp_gender?: string
@@ -2300,6 +2304,7 @@ export type Database = {
           p_form_id: string
           p_permission_description: string
           p_permission_reason: string
+          p_position?: Json
           p_status: string
           p_temp_category: string
           p_temp_gender: string
