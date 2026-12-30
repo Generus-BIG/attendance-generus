@@ -1,28 +1,35 @@
 import type { Venue } from '@/lib/schema'
 import type { PositionFix } from './services'
 
-export const locationMessages = {
-  LOCATION_REQUIRED:
-    'Lokasi diperlukan. Muat ulang formulir dan izinkan akses lokasi.',
-  LOCATION_INACCURATE:
-    'Lokasi belum akurat. Aktifkan lokasi presisi atau pindah ke ruang terbuka, lalu coba lagi.',
-  LOCATION_OUTSIDE:
-    'Kamu berada di luar radius kegiatan. Dekati lokasi lalu coba lagi.',
-  DENIED:
-    'Akses lokasi ditolak. Izinkan lokasi di pengaturan situs, lalu coba lagi.',
-  UNAVAILABLE:
-    'Lokasi tidak tersedia. Aktifkan GPS dan buka formulir melalui HTTPS.',
-  TIMEOUT: 'Pencarian lokasi terlalu lama. Periksa sinyal GPS lalu coba lagi.',
+const locationCodes = [
+  'LOCATION_REQUIRED',
+  'LOCATION_INACCURATE',
+  'LOCATION_OUTSIDE',
+  'DENIED',
+  'UNAVAILABLE',
+  'TIMEOUT',
+] as const
+
+export type LocationIssue = {
+  code: (typeof locationCodes)[number]
+  distance?: number
 }
 
-export function locationMessage(error: unknown) {
+export function getLocationIssue(error: unknown): LocationIssue | undefined {
   if (typeof error !== 'object' || !error || !('message' in error)) return
-  const key = error.message
-  if (
-    typeof key === 'string' &&
-    Object.prototype.hasOwnProperty.call(locationMessages, key)
-  )
-    return locationMessages[key as keyof typeof locationMessages]
+  const code = locationCodes.find((value) => value === error.message)
+  if (!code) return
+  return error instanceof OutsideRadiusError
+    ? { code, distance: error.distance }
+    : { code }
+}
+
+export class OutsideRadiusError extends Error {
+  readonly distance: number
+  constructor(distance: number) {
+    super('LOCATION_OUTSIDE')
+    this.distance = distance
+  }
 }
 
 export function checkFix(v: Venue, fix: PositionFix) {
@@ -37,8 +44,9 @@ export function checkFix(v: Venue, fix: PositionFix) {
     Math.cos(v.lat * rad) *
       Math.cos(lat * rad) *
       Math.sin(((lng - v.lng) * rad) / 2) ** 2
-  if (12742000 * Math.asin(Math.sqrt(Math.min(1, a))) > v.radius)
-    throw new Error('LOCATION_OUTSIDE')
+  const distance = 12742000 * Math.asin(Math.sqrt(Math.min(1, a)))
+  if (distance > v.radius)
+    throw new OutsideRadiusError(Math.max(v.radius + 1, Math.round(distance)))
 }
 
 export async function attendancePosition(status: string, venue?: Venue | null) {

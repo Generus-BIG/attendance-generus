@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { venueSchema } from '../../lib/schema.ts'
-import { attendancePosition, checkFix, locationMessage } from './location.ts'
+import { attendancePosition, checkFix, getLocationIssue } from './location.ts'
 import { missingVenueColumn } from './venue-error.ts'
 import { parseVenueQuery } from './venue-query.ts'
 
@@ -16,10 +16,10 @@ test('legacy forms and Izin skip geolocation entirely', async () => {
 
 test('fix must be valid, accurate and inside the configured radius', () => {
   checkFix(venue, { ...fix, lng: 0.00089 })
-  assert.throws(
-    () => checkFix(venue, { ...fix, lng: 0.00091 }),
-    /LOCATION_OUTSIDE/
-  )
+  assert.throws(() => checkFix(venue, { ...fix, lng: 0.00091 }), {
+    message: 'LOCATION_OUTSIDE',
+    distance: 101,
+  })
   assert.throws(() => checkFix(venue, { ...fix, lat: 91 }), /LOCATION_REQUIRED/)
   for (const accuracy of [0, 101, NaN])
     assert.throws(
@@ -44,8 +44,11 @@ test('venue drafts and server errors fail safely', () => {
     { radius: 100001 },
   ])
     assert.equal(venueSchema.safeParse({ ...venue, ...invalid }).success, false)
-  assert.match(locationMessage({ message: 'LOCATION_OUTSIDE' }), /di luar/)
-  assert.equal(locationMessage({ message: 'other' }), undefined)
+  assert.deepEqual(getLocationIssue({ message: 'LOCATION_OUTSIDE' }), {
+    code: 'LOCATION_OUTSIDE',
+  })
+  assert.deepEqual(getLocationIssue(new Error('DENIED')), { code: 'DENIED' })
+  assert.equal(getLocationIssue({ message: 'other' }), undefined)
 })
 
 test('Google Maps pairs keep precision, order, signs and boundary values', () => {
