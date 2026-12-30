@@ -64,11 +64,19 @@ pnpm dev
 
 `pnpm assistant:dev` runs the Dashboard Assistant alongside Vite. Set its server-only values from `.env.example` when working on the Assistant.
 
+### Optional attendance radius
+
+Apply [the attendance radius migration](supabase/migrations/20261230085502_attendance_radius.sql) before enabling the frontend. It moves the two existing guarded writers to the private `attendance_gate` schema and keeps the public RPC names with a trailing optional position. Keep that schema outside the Data API. Existing forms have no venue. Run [the SQL regression](supabase/tests/attendance_radius.sql) on a disposable database, regenerate public database types, and verify both RPC signatures and grants before release. Disable any active venue restrictions before rolling back the frontend, as older clients cannot send a fix.
+
+Create and Edit use Leaflet with [OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/) and explicit searches against [Photon](https://github.com/komoot/photon). The demo search endpoint is for very occasional use only. For regular traffic set `VITE_PHOTON_URL` to your own HTTPS Photon search endpoint ending in `/api/` with CORS enabled before building. This URL is public. Do not put secrets in it. The map provider sees admin tile requests and Photon receives the typed query. Neither receives participant fixes. Keep map attribution and the browser Referer enabled.
+
+Use HTTPS or localhost for geolocation. The venue name, center and radius are public. Only Hadir on restricted forms requests a fresh browser position, also during new participant registration. Both the browser and the RPC check the reported distance and reject accuracy worse than the radius or 100 m, whichever is smaller. GPS can drift and clients can spoof coordinates. No participant position is written to attendance tables. Avoid logging RPC bodies in proxies or telemetry.
+
 ### Optional Unsplash form banners
 
-The illustrated banner works without Unsplash. For photo search in **Create New Form**, apply [the banner migration](supabase/migrations/20261229183633_attendance_form_banner.sql), provide `UNSPLASH_ACCESS_KEY` as a server-side Supabase Edge Function secret, and deploy [form-banners](supabase/functions/form-banners/index.ts). Keep this key out of Vite and browser configuration. The function uses the existing Supabase URL and anon key to verify the signed-in admin.
+The illustrated banner works without Unsplash. For photo search in **Create New Form** and **Edit Form**, apply [the banner migration](supabase/migrations/20261229183633_attendance_form_banner.sql), provide `UNSPLASH_ACCESS_KEY` as a server-side Supabase Edge Function secret, and deploy [form-banners](supabase/functions/form-banners/index.ts). Keep this key out of Vite and browser configuration. The function uses the existing Supabase URL and anon key to verify the signed-in admin.
 
-The picker searches on explicit request and records photo selection using the returned download location. The public form hotlinks the image and credits the photographer and Unsplash. Keep the tracking parameters intact when changing rendering or attribution. See the [Unsplash API guidelines](https://help.unsplash.com/en/articles/2511245-unsplash-api-guidelines).
+The picker searches on explicit request and records photo selection using the returned download location. The public form hotlinks the image and shows a small English credit on the photo with links to the photographer and Unsplash. Preserve the tracking parameters. See the [Unsplash API guidelines](https://help.unsplash.com/en/articles/2511245-unsplash-api-guidelines).
 
 For a local preflight, run `deno task preflight` from `supabase/functions/form-banners`. The function has its own [Deno configuration](supabase/functions/form-banners/deno.json) and lockfile. Deno may download pinned packages on the first run. The tests use synthetic roles and mock responses without access to environment variables or the network. Run `pnpm verify` from the repository root for the application checks.
 

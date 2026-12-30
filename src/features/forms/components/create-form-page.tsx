@@ -44,8 +44,11 @@ import { Textarea } from '@/components/ui/textarea'
 import { PublicAttendanceForm } from '@/features/forms/components/PublicAttendanceForm'
 import { kategoriOptions } from '@/features/participants/data/data'
 import { useBannerSelection } from '../use-banner-selection'
+import { useVenue } from '../use-venue'
+import { missingVenueColumn, venueMigrationMessage } from '../venue-error'
 import { BannerPicker } from './banner-picker'
 import { FormTypeSelector } from './form-type-selector'
+import { VenueField } from './venue-field'
 
 // Schema matches the one in form-dialogs.tsx but we might want to ensure types align
 const formSchema = z.object({
@@ -63,6 +66,7 @@ type FormValues = z.infer<typeof formSchema>
 export function CreateFormPage() {
   const navigate = useNavigate()
   const client = useQueryClient()
+  const venue = useVenue()
   const selection = useBannerSelection()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formType, setFormType] = useState<FormTypeEnum>('desa')
@@ -131,7 +135,7 @@ export function CreateFormPage() {
   }, [form])
 
   const onSubmit = async (values: FormValues) => {
-    if (selection.pending || isSubmitting) return
+    if (!venue.valid || selection.pending || isSubmitting) return
     setIsSubmitting(true)
     try {
       // Combine date and time
@@ -141,6 +145,7 @@ export function CreateFormPage() {
 
       // Prepare payload for Supabase
       const payload = {
+        ...(venue.value && { venue: venue.value }),
         ...(selection.banner && { banner: selection.banner }),
         title: values.title,
         description: values.description,
@@ -165,7 +170,11 @@ export function CreateFormPage() {
       toast.success('Form created successfully')
       navigate({ to: '/admin/forms' })
     } catch (_error) {
-      toast.error('Failed to create form')
+      toast.error(
+        missingVenueColumn(_error)
+          ? venueMigrationMessage(true)
+          : 'Failed to create form'
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -277,6 +286,7 @@ export function CreateFormPage() {
                   />
 
                   <BannerPicker {...selection} disabled={isSubmitting} />
+                  <VenueField english field={venue} disabled={isSubmitting} />
 
                   <div className='grid grid-cols-2 gap-4'>
                     <FormField
@@ -450,7 +460,7 @@ export function CreateFormPage() {
                   <Button
                     type='submit'
                     className='w-full min-w-30 sm:w-auto'
-                    disabled={isSubmitting || selection.pending}
+                    disabled={!venue.valid || isSubmitting || selection.pending}
                   >
                     {isSubmitting && (
                       <Loader2 className='mr-2 h-4 w-4 animate-spin' />
@@ -488,6 +498,7 @@ export function CreateFormPage() {
                   kelompokId,
                   kelompokName: kelompokOptions.find((k) => k.id === kelompokId)
                     ?.value,
+                  venue: venue.value,
                   banner: selection.banner,
                 }}
               />

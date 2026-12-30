@@ -135,10 +135,13 @@ async function assertAttendanceMatchesFormScope(
   }
 }
 
+export type PositionFix = { lat: number; lng: number; accuracy: number }
+
 export async function submitAttendanceForm(
   formId: string,
   data: {
     participantId?: string | null
+    position?: PositionFix
     status?: string
     permissionReason?: string | null
     notes?: string | null
@@ -151,6 +154,7 @@ export async function submitAttendanceForm(
   const { error } = await supabase.rpc('submit_attendance_guarded', {
     p_form_id: formId,
     p_participant_id: data.participantId || null,
+    ...(data.position && { p_position: data.position }),
     p_status: data.status ?? null,
     p_permission_reason: data.permissionReason ?? null,
     p_permission_description: data.notes ?? null,
@@ -173,6 +177,7 @@ export async function submitPendingAttendance(
     tempKelompok: string
     tempKategori: string
     tempGender: string
+    position?: PositionFix
     birthPlace: string
     birthDate: Date
   }
@@ -186,6 +191,7 @@ export async function submitPendingAttendance(
     'submit_pending_attendance_guarded',
     {
       p_form_id: formId,
+      ...(data.position && { p_position: data.position }),
       p_status: data.status,
       p_permission_reason: data.permissionReason ?? null,
       p_permission_description: data.notes ?? null,

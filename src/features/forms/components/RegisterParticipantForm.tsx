@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertTriangle, CheckCircle2, Loader2, ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import {
+  type Venue,
   KELOMPOK,
   KATEGORI,
   GENDER,
@@ -43,8 +44,10 @@ import {
   getFormConfiguredKelompok,
   getFormKelompokOptions,
 } from '../form-options'
+import { attendancePosition, locationMessage } from '../location'
 import { submitPendingAttendance } from '../services'
 import { getPublicFormUrl } from '../utils/public-form-url'
+import { LocationNotice } from './location-notice'
 
 const registerFormSchema = z.object({
   tempName: z
@@ -65,6 +68,7 @@ type RegisterFormValues = z.infer<typeof registerFormSchema>
 
 interface RegisterParticipantFormProps {
   formConfig: {
+    venue?: Venue | null
     id: string
     slug: string
     title: string
@@ -108,7 +112,9 @@ export function RegisterParticipantForm({
   async function onSubmit(data: RegisterFormValues) {
     setIsSubmitting(true)
     try {
+      const position = await attendancePosition(data.status, formConfig.venue)
       const result = await submitPendingAttendance(formConfig.id, {
+        position,
         status: data.status,
         permissionReason: data.permissionReason ?? undefined,
         notes: data.notes ?? undefined,
@@ -135,6 +141,11 @@ export function RegisterParticipantForm({
           : 'Pendaftaran dan Absensi berhasil dikirim! Menunggu persetujuan admin.'
       )
     } catch (_error) {
+      const message = locationMessage(_error)
+      if (message) {
+        form.setError('status', { message })
+        return
+      }
       toast.error('Gagal mengirim data. Silakan coba lagi.')
     } finally {
       setIsSubmitting(false)
@@ -248,6 +259,9 @@ export function RegisterParticipantForm({
               {formConfig.title}
             </span>
           </CardDescription>
+          {formConfig.venue && (
+            <p className='text-sm font-medium'>{formConfig.venue.name}</p>
+          )}
         </div>
       </CardHeader>
       <CardContent className='px-6 pb-8 sm:px-8'>
@@ -447,6 +461,7 @@ export function RegisterParticipantForm({
                   </FormLabel>
                   <FormControl>
                     <RadioGroup
+                      disabled={isSubmitting}
                       onValueChange={field.onChange}
                       defaultValue={field.value}
                       className='flex gap-x-8 gap-y-4'
@@ -475,7 +490,12 @@ export function RegisterParticipantForm({
                       </FormItem>
                     </RadioGroup>
                   </FormControl>
-                  <FormMessage />
+                  <LocationNotice
+                    status={attendanceStatus}
+                    venue={formConfig.venue}
+                    submitting={isSubmitting}
+                  />
+                  <FormMessage role='alert' />
                 </FormItem>
               )}
             />

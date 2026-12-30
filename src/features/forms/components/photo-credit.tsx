@@ -2,16 +2,10 @@ import type { FormBanner } from '@/lib/schema'
 
 const referral = '?utm_source=generus_dashboard&utm_medium=referral'
 
-export function PhotoCredit({
-  banner,
-  english = false,
-}: {
-  banner: FormBanner
-  english?: boolean
-}) {
+export function PhotoCredit({ banner }: { banner: FormBanner }) {
   return (
     <span className='wrap-anywhere'>
-      {english ? 'Photo by ' : 'Foto oleh '}
+      Photo by{' '}
       <a
         className='underline underline-offset-2 hover:no-underline'
         href={'https://unsplash.com/@' + banner.username + referral}
@@ -20,7 +14,7 @@ export function PhotoCredit({
       >
         {banner.name}
       </a>
-      {english ? ' on ' : ' di '}
+      {' on '}
       <a
         className='underline underline-offset-2 hover:no-underline'
         href={'https://unsplash.com/' + referral}

@@ -1,7 +1,7 @@
 import { useState, useId, type ReactNode } from 'react'
 import { format } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
-import { CalendarDays } from 'lucide-react'
+import { MapPin, CalendarDays } from 'lucide-react'
 import { type FormBanner } from '@/lib/schema'
 import { LedgeCat } from './ledge-cat'
 import { PhotoCredit } from './photo-credit'
@@ -214,8 +214,10 @@ function Skyline() {
 
 export function AttendanceBanner({
   title,
+  place,
   banner,
 }: {
+  place?: string
   title: string
   banner?: FormBanner | null
 }) {
@@ -226,6 +228,12 @@ export function AttendanceBanner({
         {format(new Date(), 'dd MMM yyyy', { locale: idLocale })}
       </div>
       <h1>{title}</h1>
+      {place && (
+        <p className='roll-place'>
+          <MapPin size={15} aria-hidden />
+          {place}
+        </p>
+      )}
     </Twilight>
   )
 }
@@ -241,35 +249,56 @@ export function Twilight({
   loading?: boolean
   banner?: FormBanner | null
 }) {
-  const [loaded, setLoaded] = useState<string>()
-  const visible = banner && loaded === banner.url
   return (
-    <>
-      <header
-        className='roll-header'
-        data-success={success}
-        data-photo={!!visible}
-      >
-        {!visible && <Skyline />}
-        {banner && (
-          <img
-            key={banner.url}
-            className='roll-photo'
-            alt=''
-            src={banner.url}
-            onLoad={() => setLoaded(banner.url)}
-            onError={() => setLoaded(undefined)}
-          />
-        )}
-        <div className='roll-heading'>{children}</div>
-        <LedgeCat resting={loading} />
-        {!loading && <LedgeCat resting={false} gray />}
-      </header>
-      {visible && (
-        <div className='roll-credit'>
-          <PhotoCredit banner={banner} />
-        </div>
+    <BannerFrame
+      key={banner?.url}
+      banner={banner}
+      success={success}
+      loading={loading}
+    >
+      {children}
+    </BannerFrame>
+  )
+}
+
+function BannerFrame({
+  children,
+  success,
+  loading,
+  banner,
+}: Parameters<typeof Twilight>[0]) {
+  const [image, setImage] = useState<'pending' | 'ready' | 'failed'>('pending')
+  const visible = !!banner && image === 'ready'
+  const photo = !!banner && image !== 'failed'
+  return (
+    <header
+      className='roll-header'
+      data-loading={loading}
+      data-success={success}
+      data-photo={visible}
+      data-custom={photo}
+    >
+      {!loading && !photo && <Skyline />}
+      {photo && (
+        <img
+          className='roll-photo'
+          alt=''
+          src={banner.url}
+          fetchPriority='high'
+          onLoad={() => setImage('ready')}
+          onError={() => setImage('failed')}
+        />
       )}
-    </>
+      <div className='roll-heading'>
+        {children}
+        {photo && (
+          <div className='roll-credit'>
+            {visible && <PhotoCredit banner={banner} />}
+          </div>
+        )}
+      </div>
+      <LedgeCat resting={!!loading} />
+      {!loading && <LedgeCat resting={false} gray />}
+    </header>
   )
 }

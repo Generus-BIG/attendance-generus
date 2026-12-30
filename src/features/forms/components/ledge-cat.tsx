@@ -65,9 +65,11 @@ function Tabby({ gray }: { gray: boolean }) {
 export function LedgeCat({
   resting,
   gray = false,
+  bottom = false,
 }: {
   resting: boolean
   gray?: boolean
+  bottom?: boolean
 }) {
   const [trips, walk] = useState(0)
   const [happy, pet] = useState(false)
@@ -76,21 +78,34 @@ export function LedgeCat({
     const handle = setTimeout(() => pet(false), 2400)
     return () => clearTimeout(handle)
   }, [trips, happy])
-  const direction = resting ? 'rest' : trips % 2 ? 'right' : 'left'
+  const reaction = happy ? ((trips - 1) % 3) + 1 : 0
+  const direction = resting ? 'rest' : 'walk'
   const cat = (
-    <span className='tabby' key={trips}>
-      <Tabby gray={gray} />
+    <span className='tabby'>
+      <Tabby key={trips} gray={gray} />
     </span>
   )
   return (
-    <div className='roll-ledge' data-direction={direction} data-gray={gray}>
+    <div
+      className='roll-ledge'
+      data-bottom={bottom}
+      data-direction={direction}
+      data-gray={gray}
+    >
       {resting ? (
         <span className='roll-cat'>{cat}</span>
       ) : (
         <button
           type='button'
           className='roll-cat'
-          aria-label={gray ? 'Elus kucing abu-abu' : 'Elus kucing jingga'}
+          aria-label={
+            bottom
+              ? 'Elus kucing ungu'
+              : gray
+                ? 'Elus kucing abu-abu'
+                : 'Elus kucing jingga'
+          }
+          data-reaction={reaction}
           aria-pressed={happy}
           onClick={() => {
             walk((n) => n + 1)
@@ -98,9 +113,9 @@ export function LedgeCat({
           }}
         >
           {cat}
-          {happy && (
+          {Array.from({ length: reaction }, (_, i) => (
             <svg
-              key={'heart' + trips}
+              key={trips + '-' + i}
               className='tabby-heart'
               width='14'
               height='12'
@@ -112,7 +127,7 @@ export function LedgeCat({
                 d='M0 2H2V0H5V2H9V0H12V2H14V6H12V8H10V10H8V12H6V10H4V8H2V6H0Z'
               />
             </svg>
-          )}
+          ))}
         </button>
       )}
     </div>
