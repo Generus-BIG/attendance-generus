@@ -334,25 +334,27 @@ function Detail({
             {c.location && ' · ' + c.location}
           </Hint>
         </div>
-        {e.status === 'prep' && (
-          <Button
-            onClick={() =>
-              run(
-                'status',
-                { status: 'open' },
-                'Start the event and enable publishing and prize draws?'
-              )
-            }
-          >
-            Start event
-          </Button>
-        )}
-        {(e.status === 'open' || (e.status === 'prep' && hasGpn(e))) && (
-          <Button variant='outline' onClick={() => show(true)}>
-            <Share2 />
-            {e.status === 'prep' ? 'Share GPN materials' : 'Share'}
-          </Button>
-        )}
+        <div className='flex flex-wrap items-center gap-2'>
+          {e.status === 'prep' && (
+            <Button
+              onClick={() =>
+                run(
+                  'status',
+                  { status: 'open' },
+                  'Start the event and enable publishing and prize draws?'
+                )
+              }
+            >
+              Start event
+            </Button>
+          )}
+          {(e.status === 'open' || (e.status === 'prep' && hasGpn(e))) && (
+            <Button variant='outline' onClick={() => show(true)}>
+              <Share2 />
+              {e.status === 'prep' ? 'Share GPN materials' : 'Share'}
+            </Button>
+          )}
+        </div>
       </div>
 
       <div key={active + filter} aria-busy={mutation.isPending}>

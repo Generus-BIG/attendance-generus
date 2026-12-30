@@ -2,56 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { effect } from './audio'
 import { type Visual, type Wheel as Result, visualDefaults } from './model'
+import { wheelColors } from './tools'
+import { Face, Pointer } from './wheel-face'
 import './wheel.css'
 
-const colors = [
-  '#164E63',
-  '#115E59',
-  '#1E40AF',
-  '#3730A3',
-  '#6B21A8',
-  '#9D174D',
-  '#92400E',
-  '#9F1239',
-]
-function Face({ names }: { names: string[] }) {
-  const arc = 360 / names.length
-  const x = Math.sin((arc * Math.PI) / 360) * 190,
-    y = -Math.cos((arc * Math.PI) / 360) * 190
-  return (
-    <svg viewBox='-200 -200 400 400' className='size-full' aria-hidden='true'>
-      <circle r='198' fill='#0f172a' />
-      <circle r='192' fill='white' />
-      {names.map((name, i) => (
-        <g key={i} transform={'rotate(' + i * arc + ')'}>
-          <path
-            fill={colors[i % colors.length]}
-            stroke='white'
-            strokeWidth='1'
-            d={['M 0 0 L', -x, y, 'A 190 190 0 0 1', x, y, 'Z'].join(' ')}
-          />
-          <text
-            transform='rotate(-90)'
-            x='151'
-            y='4'
-            fontSize={names.length > 16 ? 10 : 12}
-            fontWeight={600}
-            fill='white'
-            textAnchor='end'
-          >
-            {name.length > 15 ? name.slice(0, 14) + '…' : name}
-          </text>
-        </g>
-      ))}
-      <circle r='34' fill='#fff' />
-      <circle r='29' fill='#0f172a' />
-      <path
-        d='M 0 -15 L 4 -4 L 15 0 L 4 4 L 0 15 L -4 4 L -15 0 L -4 -4 Z'
-        fill='white'
-      />
-    </svg>
-  )
-}
 export default function Wheel({
   wheel,
   visual = visualDefaults,
@@ -141,7 +95,7 @@ function Spin({
           const el = document.createElement('i')
           el.className =
             'pointer-events-none absolute start-1/2 top-1/2 h-3 w-2'
-          el.style.backgroundColor = colors[i % 8]
+          el.style.backgroundColor = wheelColors[i % wheelColors.length]
           node.parentElement?.appendChild(el)
           const dx = (Math.random() - 0.5) * 100
           el.animate(
@@ -185,18 +139,7 @@ function Spin({
                 }
               />
             </div>
-            <svg
-              viewBox='0 0 32 40'
-              className='absolute -top-1 left-1/2 w-[7%] -translate-x-1/2'
-              aria-hidden='true'
-            >
-              <path
-                d='M2 2 H30 L16 37 Z'
-                fill='#facc15'
-                stroke='#0f172a'
-                strokeWidth='2'
-              />
-            </svg>
+            <Pointer />
           </div>
         </div>
         {results.length > 0 && <Results rows={results} project={project} />}

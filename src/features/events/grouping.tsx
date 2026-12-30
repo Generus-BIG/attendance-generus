@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRightLeft, Shuffle, UserPlus, X } from 'lucide-react'
+import { ArrowRightLeft, ChevronDown, Shuffle, UserPlus, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -21,6 +21,7 @@ import {
   sortedPeople,
 } from './model'
 import { StaffPicker } from './people'
+import { PresentationDraw } from './presentation-draw'
 import { Countdown } from './timer'
 
 type GroupProps = Panel & { mode: Mode }
@@ -121,6 +122,8 @@ export function Grouping(props: GroupProps) {
   const [moving, move] = useState<Person>()
   const [q, set] = useState('')
   const [scope, choose] = useState('')
+  const [setup, showSetup] = useState(!b.live || !!b.draft)
+  const fgd = mode === 'fgd'
   const locked = b.late === 'locked' || readonly
   const stale = !!b.draft && b.stale
   const edit = (op: string, data: object = {}, message?: string) =>
@@ -148,7 +151,7 @@ export function Grouping(props: GroupProps) {
   return (
     <div className='space-y-5'>
       <div className='flex flex-wrap items-center gap-3'>
-        <h2 className='text-lg font-semibold'>Groups for {modeNames[mode]}</h2>
+        <h2 className='text-lg font-semibold'>{modeNames[mode]} groups</h2>
         <Badge variant='secondary'>
           {b.late === 'locked'
             ? 'Locked'
@@ -158,162 +161,224 @@ export function Grouping(props: GroupProps) {
                 ? 'Published'
                 : 'Unassigned'}
         </Badge>
-        {doc && <ExportGroups event={e} mode={mode} doc={doc} />}
-        {!readonly && (
-          <label className='flex flex-wrap items-center gap-2 text-sm sm:ms-auto'>
-            Late arrivals
-            <Pick
-              value={b.late}
-              onChange={(x) =>
-                edit(
-                  'late',
-                  { late: x.target.value },
-                  'Change how late arrivals are handled? Automatic placement includes everyone waiting.'
-                )
-              }
-            >
-              <option value='auto'>Automatic</option>
-              <option value='manual'>Manual</option>
-              <option value='locked'>Locked</option>
-            </Pick>
-          </label>
-        )}
+        <div className='flex flex-wrap items-center gap-2 sm:ms-auto'>
+          {doc && <ExportGroups event={e} mode={mode} doc={doc} />}
+          {fgd && (e.status === 'prep' || e.status === 'open') && (
+            <PresentationDraw key={e.id} {...props} />
+          )}
+        </div>
       </div>
-      {mode === 'fgd' && e.status === 'open' && (
-        <Countdown data={e} panel={props} />
-      )}
-      {!locked && (
-        <div className='space-y-3 rounded-lg border p-4'>
-          <div className='flex flex-wrap items-end gap-5'>
-            {pools.map((k, i) => (
-              <label className='grid gap-1 text-sm' key={k}>
-                <b>{mode === 'games' ? 'All categories' : poolNames[k]}</b>
-                <span className='text-muted-foreground'>
-                  {poolSizes[i]} checked in{' '}
-                  {!poolSizes[i] ? '· skipped in the draw' : ''}
-                </span>
-                <span className='flex items-center gap-2'>
-                  <Input
-                    type='number'
-                    min={1}
-                    max={999}
-                    value={rules[k] || ''}
-                    className='w-20'
-                    onChange={(x) =>
-                      change({ ...rules, [k]: Number(x.target.value) })
-                    }
-                  />
-                  groups
-                </span>
-              </label>
-            ))}
-          </div>
-          {mode === 'fgd' && (
-            <div className='flex flex-wrap items-center gap-3 border-y py-3'>
+      {fgd && e.status === 'open' && <Countdown data={e} panel={props} />}
+      {!readonly && (
+        <div className='rounded-xl border'>
+          <div className='flex flex-wrap items-center justify-between gap-3 px-4 py-3'>
+            {fgd && !locked ? (
               <Button
-                variant='outline'
-                disabled={
-                  !Number.isInteger(rules.G) ||
-                  rules.G < 1 ||
-                  rules.G === planned.length ||
-                  rules.G > 999
-                }
-                onClick={() =>
+                variant='ghost'
+                className='-ms-2 h-11 px-2 sm:h-9'
+                aria-expanded={setup}
+                onClick={() => showSetup(!setup)}
+              >
+                <ChevronDown className={setup ? '' : '-rotate-90'} /> Group
+                setup
+              </Button>
+            ) : (
+              <h3 className='text-sm font-semibold'>
+                {locked ? 'Assignments locked' : 'Group setup'}
+              </h3>
+            )}
+            <label className='flex flex-wrap items-center gap-2 text-sm sm:ms-auto'>
+              Late arrivals
+              <Pick
+                value={b.late}
+                onChange={(x) =>
                   edit(
-                    'plan',
-                    { pool: 'G', rules },
-                    planned.length
-                      ? 'Change the GPN group count? Existing groups keep their members, PICs and materials.'
-                      : undefined
+                    'late',
+                    { late: x.target.value },
+                    'Change how late arrivals are handled? Automatic placement includes everyone waiting.'
                   )
                 }
               >
-                {planned.length ? 'Update GPN groups' : 'Prepare GPN groups'}
-              </Button>
-              <div className='min-w-48 flex-1 text-sm'>
-                <b>
-                  {planned.length
-                    ? complete.length +
-                      ' of ' +
-                      planned.length +
-                      ' materials complete'
-                    : 'Prepare materials before check-in'}
-                </b>
-                <Hint>
-                  Add a case study and discussion questions to each GPN group.
-                  Assign members later.
-                </Hint>
+                <option value='auto'>Automatic</option>
+                <option value='manual'>Manual</option>
+                <option value='locked'>Locked</option>
+              </Pick>
+            </label>
+          </div>
+          {!locked && (!fgd || setup) && (
+            <div
+              className={
+                fgd
+                  ? 'grid border-t @3xl/content:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]'
+                  : 'grid gap-4 border-t p-4'
+              }
+            >
+              <div
+                className={
+                  fgd ? 'grid content-start gap-4 p-4 @3xl/content:p-5' : ''
+                }
+              >
+                <div className='grid gap-3'>
+                  {pools.map((k, i) => (
+                    <label
+                      className='flex flex-wrap items-center justify-between gap-2 text-sm'
+                      key={k}
+                    >
+                      <span className='grid gap-1'>
+                        <span className='font-semibold'>
+                          {mode === 'games' ? 'All categories' : poolNames[k]}
+                        </span>
+                        <span className='text-muted-foreground'>
+                          {poolSizes[i]} checked in
+                        </span>
+                      </span>
+                      <span className='flex items-center gap-2'>
+                        <Input
+                          type='number'
+                          min={1}
+                          max={999}
+                          value={rules[k] || ''}
+                          className='h-11 w-20 sm:h-9'
+                          onChange={(x) =>
+                            change({ ...rules, [k]: Number(x.target.value) })
+                          }
+                        />
+                        groups
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                {mode === 'fgd' && (
+                  <div className='flex flex-wrap items-center gap-3 border-t pt-4'>
+                    <div className='min-w-44 flex-1 text-sm'>
+                      <p className='font-semibold'>
+                        GPN materials
+                        {planned.length
+                          ? ' · ' +
+                            complete.length +
+                            ' of ' +
+                            planned.length +
+                            ' ready'
+                          : ''}
+                      </p>
+                      <p className='mt-1 text-muted-foreground'>
+                        Prepare case studies and questions before check-in.
+                      </p>
+                    </div>
+                    <Button
+                      variant='outline'
+                      disabled={
+                        !Number.isInteger(rules.G) ||
+                        rules.G < 1 ||
+                        rules.G === planned.length ||
+                        rules.G > 999
+                      }
+                      onClick={() =>
+                        edit(
+                          'plan',
+                          { pool: 'G', rules },
+                          planned.length
+                            ? 'Change the GPN group count? Existing groups keep their members, PICs and materials.'
+                            : undefined
+                        )
+                      }
+                    >
+                      {planned.length
+                        ? 'Update GPN groups'
+                        : 'Prepare GPN groups'}
+                    </Button>
+                  </div>
+                )}
+              </div>
+              <div
+                className={
+                  fgd
+                    ? 'grid content-start gap-4 border-t p-4 @3xl/content:border-s @3xl/content:border-t-0 @3xl/content:p-5'
+                    : 'grid gap-3'
+                }
+              >
+                <fieldset>
+                  <legend className='mb-1 text-sm font-semibold'>
+                    Balance members by
+                  </legend>
+                  <div className='grid grid-cols-2 gap-x-3 text-sm @lg/content:flex @lg/content:flex-wrap @lg/content:gap-x-5'>
+                    <Check value set={() => {}} disabled>
+                      Group size
+                    </Check>
+                    {(['gender', 'category', 'origin'] as const).map((k) => (
+                      <Check
+                        key={k}
+                        value={rules[k]}
+                        set={(v) => change({ ...rules, [k]: v })}
+                      >
+                        {
+                          {
+                            gender: 'Gender',
+                            category: 'Category',
+                            origin: 'Home group',
+                          }[k]
+                        }
+                      </Check>
+                    ))}
+                  </div>
+                </fieldset>
+                <div className='flex flex-wrap items-center justify-between gap-2'>
+                  <Check
+                    value={rules.required}
+                    set={(v) => change({ ...rules, required: v })}
+                  >
+                    Require PICs
+                  </Check>
+                  {doc && !stale && (
+                    <Button variant='outline' onClick={() => edit('autoPics')}>
+                      Fill empty PIC slots
+                    </Button>
+                  )}
+                </div>
+                <div className='flex flex-col gap-2 border-t pt-4 @lg/content:flex-row @lg/content:flex-wrap'>
+                  {doc && mode === 'fgd' && (
+                    <Pick
+                      className='h-11 sm:h-9'
+                      aria-label='Shuffle scope'
+                      value={scope}
+                      onChange={(x) => choose(x.target.value)}
+                    >
+                      <option value=''>Both pools</option>
+                      <option value='A'>APR and AR</option>
+                      <option value='G'>GPN A and GPN B</option>
+                    </Pick>
+                  )}
+                  <Button
+                    className='h-11 sm:h-9'
+                    disabled={
+                      scope
+                        ? !poolSizes[pools.findIndex((k) => k === scope)]
+                        : !poolSizes.some(Boolean)
+                    }
+                    onClick={() =>
+                      edit(
+                        'generate',
+                        { rules, pool: scope || undefined },
+                        assigned
+                          ? 'Reshuffle these members? Manual placements will be replaced. Eligible PICs will stay assigned.'
+                          : undefined
+                      )
+                    }
+                  >
+                    <Shuffle /> {assigned ? 'Reshuffle' : 'Shuffle members'}
+                  </Button>
+                  {!doc && mode === 'games' && (
+                    <Button
+                      variant='outline'
+                      onClick={() => edit('plan', { rules })}
+                    >
+                      Assign PICs first
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           )}
-          <div className='flex flex-wrap gap-x-5 text-sm'>
-            <span className='self-center font-medium'>Balance</span>
-            <Check value set={() => {}} disabled>
-              Group size
-            </Check>
-            {(['gender', 'category', 'origin'] as const).map((k) => (
-              <Check
-                key={k}
-                value={rules[k]}
-                set={(v) => change({ ...rules, [k]: v })}
-              >
-                {
-                  {
-                    gender: 'Gender',
-                    category: 'Category',
-                    origin: 'Home group',
-                  }[k]
-                }
-              </Check>
-            ))}
-            <Check
-              value={rules.required}
-              set={(v) => change({ ...rules, required: v })}
-            >
-              Require PICs
-            </Check>
-          </div>
-          <div className='flex flex-wrap gap-2'>
-            {doc && mode === 'fgd' && (
-              <Pick
-                aria-label='Shuffle scope'
-                value={scope}
-                onChange={(x) => choose(x.target.value)}
-              >
-                <option value=''>Both pools</option>
-                <option value='A'>APR and AR</option>
-                <option value='G'>GPN A and GPN B</option>
-              </Pick>
-            )}
-            <Button
-              disabled={
-                scope
-                  ? !poolSizes[pools.findIndex((k) => k === scope)]
-                  : !poolSizes.some(Boolean)
-              }
-              onClick={() =>
-                edit(
-                  'generate',
-                  { rules, pool: scope || undefined },
-                  assigned
-                    ? 'Reshuffle these members? Manual placements will be replaced. Eligible PICs will stay assigned.'
-                    : undefined
-                )
-              }
-            >
-              <Shuffle /> {assigned ? 'Reshuffle' : 'Shuffle members'}
-            </Button>
-            {!doc && mode === 'games' && (
-              <Button variant='outline' onClick={() => edit('plan', { rules })}>
-                Assign PICs first
-              </Button>
-            )}
-            {doc && !stale && (
-              <Button variant='outline' onClick={() => edit('autoPics')}>
-                Fill empty PIC slots
-              </Button>
-            )}
-          </div>
         </div>
       )}
       {doc && (
@@ -321,7 +386,7 @@ export function Grouping(props: GroupProps) {
           <div className='flex flex-wrap items-center gap-3'>
             <Input
               type='search'
-              className='max-w-xs'
+              className='sm:max-w-xs'
               aria-label='Search names or codes'
               value={q}
               onChange={(x) => set(x.target.value)}
@@ -329,7 +394,8 @@ export function Grouping(props: GroupProps) {
             />
             <span className='text-sm'>
               {Object.keys(doc.members).length} members · {missing.length}{' '}
-              without a checked-in PIC {doc.rules.required ? '(required)' : ''}
+              {missing.length === 1 ? 'group' : 'groups'} without a checked-in
+              PIC {doc.rules.required ? '(required)' : ''}
             </span>
             {b.draft?.undo && !locked && !stale && (
               <Button
