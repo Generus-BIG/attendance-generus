@@ -90,3 +90,27 @@ test('rehearsal draws without replacement and keeps numbered previews anonymous'
   assert.equal(remainingSeconds({ endsAt: 12000 }, 50000), 0)
   assert.equal(remainingSeconds({ remaining: 25 }, 50000), 25)
 })
+
+test('FGD presentations use occupied published groups once across both pools', async () => {
+  const { presentationGroups } = await import('./tools.ts')
+  const live = {
+    codes: ['A01', 'A02', 'G01', 'G02', 'G03'],
+    members: { a: 'A01', b: 'A01', c: 'G01', d: 'G02', staff: 'G03' },
+  }
+  const event = {
+    boards: { fgd: { draft: { codes: ['A99'], members: { a: 'A99' } }, live } },
+    people: {
+      a: { here: true },
+      b: { here: true },
+      c: { here: true },
+      d: { here: false },
+      staff: { here: true, staff: true },
+    },
+  }
+  assert.deepEqual(presentationGroups(event, '', []), ['A01', 'G01'])
+  assert.deepEqual(presentationGroups(event, 'A', []), ['A01'])
+  assert.deepEqual(presentationGroups(event, 'G', ['A01']), ['G01'])
+  assert.deepEqual(presentationGroups(event, '', ['A01', 'G01']), [])
+  event.boards.fgd.live = null
+  assert.deepEqual(presentationGroups(event, '', []), [])
+})

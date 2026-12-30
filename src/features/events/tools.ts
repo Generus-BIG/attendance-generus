@@ -1,4 +1,4 @@
-import type { Timer, Visual, Person, Wheel } from './model'
+import type { Timer, Visual, Person, Wheel, EventData } from './model'
 
 export function remainingSeconds(timer: Timer, now: number) {
   return timer.remaining ?? Math.max(0, Math.ceil((timer.endsAt - now) / 1000))
@@ -35,3 +35,32 @@ export function previewDraw(
     })),
   }
 }
+
+export function presentationGroups(
+  event: EventData,
+  scope: string,
+  selected: string[]
+) {
+  const live = event.boards.fgd.live
+  if (!live) return []
+  const occupied = new Set<string>()
+  for (const [id, code] of Object.entries(live.members)) {
+    const person = event.people[id]
+    if (person?.here && !person.staff) occupied.add(code)
+  }
+  const drawn = new Set(selected)
+  return live.codes.filter(
+    (code) => code.startsWith(scope) && occupied.has(code) && !drawn.has(code)
+  )
+}
+
+export const wheelColors = [
+  '#164E63',
+  '#115E59',
+  '#1E40AF',
+  '#3730A3',
+  '#6B21A8',
+  '#9D174D',
+  '#92400E',
+  '#9F1239',
+]
