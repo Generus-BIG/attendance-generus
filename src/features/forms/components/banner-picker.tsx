@@ -20,7 +20,6 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { type Photo, searchPhotos } from '../banner-service'
-import { PhotoCredit } from './photo-credit'
 
 function PhotoResult({
   photo,
@@ -62,9 +61,6 @@ function PhotoResult({
           </span>
         )}
       </button>
-      <div className='mt-1 text-xs text-muted-foreground'>
-        <PhotoCredit banner={photo.banner} />
-      </div>
     </li>
   )
 }
@@ -133,7 +129,9 @@ export function BannerPicker({
         )}
         <div className='min-w-28 flex-1 text-xs leading-relaxed text-muted-foreground'>
           {banner ? (
-            <PhotoCredit banner={banner} />
+            <p className='text-sm font-medium text-foreground'>
+              {editing ? 'Foto dipilih' : 'Photo selected'}
+            </p>
           ) : (
             <>
               <p className='text-sm font-medium text-foreground'>

@@ -4,7 +4,6 @@ import { id as idLocale } from 'date-fns/locale'
 import { MapPin, CalendarDays } from 'lucide-react'
 import { type FormBanner } from '@/lib/schema'
 import { LedgeCat } from './ledge-cat'
-import { PhotoCredit } from './photo-credit'
 
 // Original vector illustration. Keep all detail below the title or to its right.
 function Skyline() {
@@ -289,14 +288,7 @@ function BannerFrame({
           onError={() => setImage('failed')}
         />
       )}
-      <div className='roll-heading'>
-        {children}
-        {photo && (
-          <div className='roll-credit'>
-            {visible && <PhotoCredit banner={banner} />}
-          </div>
-        )}
-      </div>
+      <div className='roll-heading'>{children}</div>
       <LedgeCat resting={!!loading} />
       {!loading && <LedgeCat resting={false} gray />}
     </header>
