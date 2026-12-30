@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef } from 'react'
+import { useEffect, useState, useReducer, useRef } from 'react'
 import { z } from 'zod'
 import { format } from 'date-fns'
 import { useForm } from 'react-hook-form'
@@ -52,11 +52,16 @@ import {
   getFormConfiguredKelompok,
   getFormKelompokOptions,
 } from '../form-options'
-import { attendancePosition, locationMessage } from '../location'
+import {
+  attendancePosition,
+  getLocationIssue,
+  type LocationIssue,
+} from '../location'
 import { submitAttendanceForm, searchParticipants } from '../services'
 import { getRegisterParticipantUrl } from '../utils/public-form-url'
 import { LedgeCat } from './ledge-cat'
 import { LocationNotice } from './location-notice'
+import { LocationWarning } from './location-warning'
 import './public-attendance.css'
 import { AttendanceBanner, Twilight } from './twilight'
 
@@ -144,6 +149,8 @@ export function PublicAttendanceForm({
   })
 
   const selectedId = form.watch('participantId')
+  const submitRef = useRef<HTMLButtonElement>(null)
+  const [warning, setWarning] = useState<LocationIssue>()
   const attendanceStatus = form.watch('status')
   const permissionReason = form.watch('permissionReason')
   const configuredKelompok = getFormConfiguredKelompok(formConfig)
@@ -203,9 +210,9 @@ export function PublicAttendanceForm({
         isSubmitted: true,
       })
     } catch (_error) {
-      const message = locationMessage(_error)
-      if (message) {
-        form.setError('status', { message })
+      const issue = getLocationIssue(_error)
+      if (issue) {
+        setWarning(issue)
         return
       }
       toast.error('Gagal mengirim absensi. Silakan coba lagi.')
@@ -651,6 +658,13 @@ export function PublicAttendanceForm({
                         </FormItem>
                       </RadioGroup>
                     </FormControl>
+                    <LocationWarning
+                      submitRef={submitRef}
+                      venue={formConfig.venue}
+                      error={warning}
+                      close={() => setWarning(undefined)}
+                      retry={() => void form.handleSubmit(onSubmit)()}
+                    />
                     <LocationNotice
                       status={attendanceStatus}
                       venue={formConfig.venue}
@@ -728,9 +742,10 @@ export function PublicAttendanceForm({
             </div>
 
             <div className='space-y-6 pt-4 sm:pt-6'>
-              <div className='flex items-end justify-between gap-3'>
+              <div className='roll-submit flex items-end justify-between gap-3'>
                 <LedgeCat resting={false} bottom />
                 <Button
+                  ref={submitRef}
                   type='submit'
                   aria-busy={isSubmitting}
                   className='h-11 rounded-xl bg-foreground px-8 text-[14px] font-semibold text-background shadow-md transition-[filter,background-color] hover:brightness-110 disabled:pointer-events-none disabled:opacity-50'

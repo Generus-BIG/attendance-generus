@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -44,10 +44,15 @@ import {
   getFormConfiguredKelompok,
   getFormKelompokOptions,
 } from '../form-options'
-import { attendancePosition, locationMessage } from '../location'
+import {
+  attendancePosition,
+  getLocationIssue,
+  type LocationIssue,
+} from '../location'
 import { submitPendingAttendance } from '../services'
 import { getPublicFormUrl } from '../utils/public-form-url'
 import { LocationNotice } from './location-notice'
+import { LocationWarning } from './location-warning'
 
 const registerFormSchema = z.object({
   tempName: z
@@ -96,6 +101,8 @@ export function RegisterParticipantForm({
     },
   })
 
+  const submitRef = useRef<HTMLButtonElement>(null)
+  const [warning, setWarning] = useState<LocationIssue>()
   const attendanceStatus = form.watch('status')
   const configuredKelompok = getFormConfiguredKelompok(formConfig)
   const kelompokOptions = getFormKelompokOptions(
@@ -141,9 +148,9 @@ export function RegisterParticipantForm({
           : 'Pendaftaran dan Absensi berhasil dikirim! Menunggu persetujuan admin.'
       )
     } catch (_error) {
-      const message = locationMessage(_error)
-      if (message) {
-        form.setError('status', { message })
+      const issue = getLocationIssue(_error)
+      if (issue) {
+        setWarning(issue)
         return
       }
       toast.error('Gagal mengirim data. Silakan coba lagi.')
@@ -490,6 +497,13 @@ export function RegisterParticipantForm({
                       </FormItem>
                     </RadioGroup>
                   </FormControl>
+                  <LocationWarning
+                    submitRef={submitRef}
+                    venue={formConfig.venue}
+                    error={warning}
+                    close={() => setWarning(undefined)}
+                    retry={() => void form.handleSubmit(onSubmit)()}
+                  />
                   <LocationNotice
                     status={attendanceStatus}
                     venue={formConfig.venue}
@@ -564,6 +578,7 @@ export function RegisterParticipantForm({
 
             <div className='flex justify-end pt-4 sm:pt-6'>
               <Button
+                ref={submitRef}
                 type='submit'
                 className='h-13 w-40 rounded-xl bg-zinc-950 text-[15px] font-semibold text-white shadow-md transition-[background-color,opacity,transform] hover:-translate-y-0.5 hover:bg-zinc-800 disabled:pointer-events-none disabled:opacity-50 sm:rounded-[0.85rem] sm:shadow-[0_8px_20px_-8px_rgba(0,0,0,0.3)] dark:bg-white dark:text-zinc-950 dark:shadow-none dark:hover:bg-zinc-200'
                 disabled={isSubmitting}

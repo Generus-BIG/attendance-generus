@@ -248,10 +248,24 @@
   left: auto;
   bottom: auto;
   flex: 1;
-  container-type: inline-size;
 }
 .roll-ledge[data-bottom='true'] button {
-  --stride: max(0px, 100cqw - 48px);
+  --trip: 15s;
+  --edge: calc(100cqw - var(--submit-width));
+  --stride: max(0px, var(--edge) - 60px);
+}
+.roll-submit {
+  container-type: inline-size;
+  --submit-width: 7rem;
+  padding-top: 12px;
+}
+.roll-submit button[type='submit'] {
+  position: relative;
+  z-index: 1;
+  min-width: var(--submit-width);
+}
+.roll-submit:has([aria-busy='true']) .roll-ledge {
+  visibility: hidden;
 }
 .roll-ledge[data-bottom='true'] .tabby svg {
   filter: hue-rotate(232deg) saturate(0.8);
@@ -260,6 +274,25 @@
   outline-color: var(--roll-ring);
 }
 
+.tabby-rest {
+  position: absolute;
+  bottom: 0;
+  pointer-events: none;
+  display: none;
+}
+.tabby-purr {
+  position: absolute;
+  white-space: nowrap;
+  line-height: 1.25;
+  right: calc(100% - 3px);
+  top: -4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: oklch(0.48 0.12 302);
+}
+.dark .tabby-purr {
+  color: oklch(0.81 0.09 302);
+}
 .tabby {
   display: block;
 }
@@ -521,16 +554,37 @@
     animation: roll-face 12s steps(1) infinite;
   }
   .roll-ledge[data-bottom='true'] button {
-    animation: roll-pounce 7s ease-in-out infinite;
+    animation: roll-pounce var(--trip) linear infinite;
   }
   .roll-ledge[data-bottom='true'] button .tabby {
-    animation-duration: 7s;
+    animation: roll-submit-walk var(--trip) steps(1) infinite;
+  }
+  .roll-ledge[data-bottom='true'] button .tabby-rest {
+    display: block;
+    animation: roll-rest var(--trip) steps(1) infinite;
+  }
+  .roll-ledge[data-bottom='true'] button[aria-pressed='true'] .tabby-purr {
+    visibility: hidden;
+  }
+  .roll-ledge[data-bottom='true']
+    button[aria-pressed='true']
+    .tabby-rest
+    > svg {
+    animation: roll-nod 0.45s ease-in-out 3;
+  }
+  .tabby-breathe {
+    animation: roll-breathe 1.2s ease-in-out infinite alternate;
+  }
+  .tabby-purr {
+    animation: roll-murmur 1.2s ease-in-out infinite alternate;
   }
   /* Reactions run on the sprite, independent of the two walking tracks. */
-  button.roll-cat:focus-visible,
-  button.roll-cat:focus-visible .tabby,
+  .roll-ledge button.roll-cat:focus-visible,
+  .roll-ledge button.roll-cat:focus-visible :is(.tabby, .tabby-rest),
   .roll-ledge[data-bottom='true'] button[aria-pressed='true'],
-  .roll-ledge[data-bottom='true'] button[aria-pressed='true'] .tabby {
+  .roll-ledge[data-bottom='true']
+    button[aria-pressed='true']
+    :is(.tabby, .tabby-rest) {
     animation-play-state: paused;
   }
   .roll-cat[data-reaction='1'] .tabby > svg {
@@ -713,22 +767,71 @@
     transform: scaleX(1);
   }
 }
+
+/* Rest on Submit from 5.5 s to 10.5 s of the 15 s trip.
+   Both poses share the same clock, including when petting pauses the trip. */
 @keyframes roll-pounce {
   0%,
   100% {
-    transform: translate(0);
+    transform: translate(0, 0);
   }
-  27% {
-    transform: translateX(calc(var(--stride) * 0.65));
+  20%,
+  85% {
+    transform: translate(var(--stride), 0);
   }
-  34% {
-    transform: translate(calc(var(--stride) * 0.86), -14px);
+  22.5%,
+  82.5% {
+    transform: translate(var(--stride), -34px);
   }
-  41%,
-  57% {
-    transform: translateX(var(--stride));
+  24.167%,
+  80.833% {
+    transform: translate(calc(var(--edge) - 40px), -56px);
   }
-  71% {
-    transform: translate(calc(var(--stride) * 0.6), -5px);
+  26.667%,
+  78.333% {
+    transform: translate(calc(var(--edge) + 4px), -2.75rem);
+  }
+  36.666666%,
+  70% {
+    transform: translate(calc(100cqw - 52px), -2.75rem);
+  }
+}
+@keyframes roll-submit-walk {
+  0% {
+    transform: scaleX(-1);
+    opacity: 1;
+  }
+  36.666666% {
+    transform: scaleX(-1);
+    opacity: 0;
+  }
+  70%,
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+@keyframes roll-rest {
+  0%,
+  70%,
+  100% {
+    opacity: 0;
+  }
+  36.666666% {
+    opacity: 1;
+  }
+}
+@keyframes roll-breathe {
+  to {
+    transform: translateY(1px);
+  }
+}
+@keyframes roll-murmur {
+  from {
+    transform: translateY(2px);
+    opacity: 0.72;
+  }
+  to {
+    transform: translateY(-1px);
   }
 }

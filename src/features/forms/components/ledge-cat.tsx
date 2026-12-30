@@ -62,6 +62,41 @@ function Tabby({ gray }: { gray: boolean }) {
   )
 }
 
+function PurringCat() {
+  return (
+    <span aria-hidden='true' className='tabby-rest'>
+      <span className='tabby-purr'>prrr…</span>
+      <svg
+        viewBox='0 0 32 22'
+        width='44'
+        height='31'
+        shapeRendering='crispEdges'
+      >
+        <ellipse cx='16' cy='20' rx='12' ry='1' fill='#071e29' opacity='.35' />
+        {/* Tucked paws, curled tail and closed eyes. */}
+        <path fill='#ae91ea' d='M10 10H21V12H23V17H24V20H8V17H9Z' />
+        <path
+          fill='#fff2d3'
+          d='M12 13H18V19H12ZM10 18H14V20H10ZM16 18H20V20H16Z'
+        />
+        <path fill='#8463bb' d='M19 17H25V15H27V13H30V17H28V19H25V20H19Z' />
+        <path fill='#f4eaff' d='M27 12H30V15H27Z' />
+        <g className='tabby-breathe'>
+          <path
+            fill='#bfa3f6'
+            d='M8 3H10V4H11V5H17V4H18V3H20V8H21V13H19V15H9V14H7V8H8Z'
+          />
+          <path fill='#8058b4' d='M12 5H14V8H12ZM15 5H17V7H15Z' />
+          <path fill='#ffa1a4' d='M9 5H10V7H9ZM18 5H19V7H18Z' />
+          <path fill='#34284b' d='M9 10H12V11H9ZM16 10H19V11H16Z' />
+          <path fill='#fff2d3' d='M8 12H20V13H19V15H9V14H8Z' />
+          <path fill='#a55665' d='M13 12H15V13H13Z' />
+        </g>
+      </svg>
+    </span>
+  )
+}
+
 export function LedgeCat({
   resting,
   gray = false,
@@ -113,6 +148,7 @@ export function LedgeCat({
           }}
         >
           {cat}
+          {bottom && <PurringCat />}
           {Array.from({ length: reaction }, (_, i) => (
             <svg
               key={trips + '-' + i}
