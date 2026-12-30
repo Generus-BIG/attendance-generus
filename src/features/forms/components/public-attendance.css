@@ -98,21 +98,6 @@
 .roll-header[data-custom='true'] {
   background: #30414c;
 }
-.roll-credit {
-  margin-top: 6px;
-  min-height: 24px;
-  color: rgb(255 255 255 / 0.78);
-  font-size: 0.75rem;
-  text-shadow: 0 1px 3px #031622;
-}
-.roll-credit a {
-  display: inline-block;
-  padding-block: 4px;
-  max-width: 100%;
-}
-.roll-credit a:is(:hover, :focus-visible) {
-  color: white;
-}
 .roll-skyline {
   width: 100%;
   position: absolute;
