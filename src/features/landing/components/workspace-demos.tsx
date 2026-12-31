@@ -138,7 +138,7 @@ export function WorkspaceDemos() {
         aria-labelledby='absensi-title'
       >
         <div className='landing-copy'>
-          <p className='landing-workspace-name'>Absensi MuMiBig</p>
+          <p className='landing-workspace-name'>Absensi Generus</p>
           <h2 id='absensi-title'>Siapa yang hadir hari ini?</h2>
           <p>
             Kelola daftar peserta dan catat kehadiran tiap pertemuan. Peserta

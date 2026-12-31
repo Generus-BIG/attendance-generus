@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils'
 
 interface Props {
-  /** Editorial kicker in small-caps, e.g. 'Absensi MuMiBig'. */
+  /** Editorial kicker in small-caps, e.g. 'Absensi Generus'. */
   kicker?: string
   /** Page title. */
   title: string

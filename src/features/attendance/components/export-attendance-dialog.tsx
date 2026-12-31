@@ -393,10 +393,10 @@ export function ExportAttendanceDialog() {
           ? 'Semua Kategori'
           : selectedKategoris.map(categoryLabel).join(', ')
 
-      await exportToExcel(dataToExport, 'Log_Absensi_MuMiBig', {
+      await exportToExcel(dataToExport, 'Log_Absensi_Generus', {
         title: 'Laporan Log Kehadiran Peserta',
         description:
-          'Laporan rekap log absensi kehadiran kegiatan Generus MuMiBig.',
+          'Rekap kehadiran peserta dari Absensi Generus.',
         metadata: {
           Periode: periodLabel,
           Formulir: activeFormTitle,

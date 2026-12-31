@@ -41,8 +41,8 @@ export function PublicFormPage({ slug }: PublicFormPageProps) {
   useEffect(() => {
     if (!formConfig) return
 
-    const title = `Absensi MuMiBig — ${formConfig.title}`
-    const description = `Form kehadiran ${formConfig.title} — Absensi MuMiBig`
+    const title = `Absensi Generus — ${formConfig.title}`
+    const description = `Form kehadiran ${formConfig.title} — Absensi Generus`
 
     document.title = title
 

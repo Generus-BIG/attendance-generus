@@ -134,9 +134,9 @@ export function ExportParticipantsDialog() {
           ? categoryLabel(selectedKategori)
           : 'Semua Kategori'
 
-      await exportToExcel(dataToExport, 'Daftar_Peserta_MuMiBig', {
+      await exportToExcel(dataToExport, 'Daftar_Peserta_Generus', {
         title: 'Laporan Daftar Peserta Generus',
-        description: 'Daftar data detail peserta Generus MuMiBig.',
+        description: 'Data peserta dari Absensi Generus.',
         metadata: {
           Kelompok: activeKelompokTitle,
           Kategori: activeKategoriTitle,

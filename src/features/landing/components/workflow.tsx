@@ -63,7 +63,7 @@ const steps = [
   {
     href: '#absensi',
     title: 'Catat kehadiran',
-    workspace: 'Absensi MuMiBig',
+    workspace: 'Absensi Generus',
     Illustration: Register,
   },
   {

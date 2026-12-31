@@ -205,7 +205,7 @@ function Hero() {
           <br /> ke rekap desa.
         </h1>
         <p>
-          Tim kelompok mencatat kehadiran di <strong>Absensi MuMiBig</strong>.
+          Tim kelompok mencatat kehadiran di <strong>Absensi Generus</strong>.
           Pengurus Desa BIG meninjau laporan bulanan dan capaian program di{' '}
           <strong>LUPG</strong>.
         </p>
