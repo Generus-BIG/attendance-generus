@@ -119,3 +119,29 @@ test('FGD presentations use occupied published groups once across both pools', a
   event.boards.fgd.draft = null
   assert.deepEqual(presentationGroups(event, '', []), [])
 })
+
+test('admin prize categories follow slots, skip rerolls and preserve anonymous results', async () => {
+  const { adminResults, previewDraw } = await import('./tools.ts')
+  const draws = [
+    { slot: 2, label: 'B', category: 'APR' },
+    { slot: 1, label: 'A', category: 'AR', status: 'rejected' },
+    { slot: 1, label: 'A', category: 'GPN A' },
+  ]
+  const wheel = { results: [{ label: 'A' }, { label: 'B' }] }
+  assert.deepEqual(
+    adminResults(wheel, draws, false).results.map((x) => x.category),
+    ['GPN A', 'APR']
+  )
+  assert.equal(adminResults(wheel, draws, true), wheel)
+  assert.equal(wheel.results[0].category, undefined)
+  const people = [{ name: 'Test', category: 'APR' }]
+  assert.equal(
+    previewDraw(people, 1, { category: true }, 'Test').results[0].category,
+    'APR'
+  )
+  assert.equal(
+    previewDraw(people, 1, { category: true, numbers: true }, 'Test').results[0]
+      .category,
+    ''
+  )
+})
