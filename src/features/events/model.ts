@@ -187,6 +187,7 @@ export type Action =
   | 'share'
   | 'revoke'
   | 'round'
+  | 'deletePrize'
   | 'spin'
   | 'retry'
   | 'reroll'

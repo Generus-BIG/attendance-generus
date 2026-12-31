@@ -276,9 +276,19 @@ do $$declare original uuid:=current_setting('test.event')::uuid; e uuid; ev json
  perform pg_temp.act('board','{"mode":"games","op":"plan","rules":{"G":1}}');
  perform pg_temp.act('staff',jsonb_build_object('ids',jsonb_build_array(p),'pic','{"mode":"games","code":"G01"}'::jsonb));
  assert public.events_read(e)#>>array['boards','games','draft','pics',p::text]='G01';
+ perform pg_temp.act('round','{"title":"Unused","count":1}');
+ r:=(public.events_read(e)#>>'{rounds,0,id}')::uuid;
+ perform pg_temp.act('deletePrize',jsonb_build_object('round',r));
+ assert public.events_read(e)->'rounds'='[]';
  perform pg_temp.act('round','{"session":"Satu","title":"A","count":1}');
  r:=(public.events_read(e)#>>'{rounds,0,id}')::uuid;
  perform pg_temp.act('spin',jsonb_build_object('round',r));
+ begin
+   perform pg_temp.act('deletePrize',jsonb_build_object('round',r));
+   raise exception 'deleted a drawn prize';
+ exception when raise_exception then assert sqlerrm like 'Prize unavailable%';end;
+ assert jsonb_array_length(public.events_read(e)->'draws')=1;
+
  d:=(public.events_read(e)#>>'{draws,0,id}')::uuid;
  update public.attendance set status='IZIN' where form_id='00000000-1111-4000-8000-000000000005';
  begin perform pg_temp.act('confirm',jsonb_build_object('id',d));raise exception 'confirmed absent';exception when raise_exception then assert sqlerrm like '%syarat%';end;

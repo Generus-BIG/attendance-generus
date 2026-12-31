@@ -25,7 +25,7 @@ const switches: [Exclude<keyof Visual, 'seconds'>, string][] = [
   ['title', 'Event name'],
   ['prize', 'Prize name'],
   ['origin', 'Home group'],
-  ['category', 'Winner category'],
+  ['category', 'Winner category on shared screen'],
 ]
 function initial(src?: Summary): Config {
   const now = new Date()

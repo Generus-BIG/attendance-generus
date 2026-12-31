@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { Plus, RotateCw, Maximize, Minimize } from 'lucide-react'
+import { Plus, Trash2, RotateCw, Maximize, Minimize } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { enableAudio } from './audio'
@@ -15,7 +15,7 @@ import {
   sortedPeople,
   toggle,
 } from './model'
-import { previewDraw } from './tools'
+import { adminResults, previewDraw } from './tools'
 import Wheel from './wheel'
 
 function NewPrize({ event: e, run, close }: Panel & { close: () => void }) {
@@ -235,7 +235,7 @@ export default function PrizePage(props: Panel & { history: boolean }) {
   const wheel = practice
     ? simulation
     : attempts.length && attempts[0].id === e.draws[0]?.id
-      ? e.wheel
+      ? adminResults(e.wheel, attempts, visual.numbers)
       : null
   const done = skip || finished === wheel?.at || !wheel
   const spin = async () => {
@@ -251,7 +251,7 @@ export default function PrizePage(props: Panel & { history: boolean }) {
         previewDraw(
           candidates,
           Math.min(candidates.length, r.settings.count),
-          visual,
+          { ...visual, category: true },
           r.settings.title
         )
       )
@@ -495,6 +495,42 @@ export default function PrizePage(props: Panel & { history: boolean }) {
               {names.length} eligible · {r.settings.count}{' '}
               {r.settings.count === 1 ? 'winner' : 'winners'}
             </p>
+            <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
+              <span>
+                Categories ·{' '}
+                {r.settings.categories?.join(', ') || 'All categories'}
+              </span>
+              {!readonly &&
+                (attempts.length ? (
+                  <Hint>Draw history prevents deletion.</Hint>
+                ) : (
+                  <Button
+                    variant='outline'
+                    className='text-destructive'
+                    disabled={drawing || !done || props.saving}
+                    onClick={async () => {
+                      if (
+                        await run(
+                          'deletePrize',
+                          { round: r.id },
+                          'Delete “' +
+                            r.settings.title +
+                            '”? This permanently removes this prize and its eligibility rules.'
+                        )
+                      ) {
+                        pick('')
+                        practiceMode(false)
+                        showSimulation(null)
+                        again(0)
+                        reveal(false)
+                        finish('')
+                      }
+                    }}
+                  >
+                    <Trash2 /> Delete prize
+                  </Button>
+                ))}
+            </div>
             <details className='text-sm'>
               <summary className='cursor-pointer'>
                 {excluded.length} excluded
@@ -508,7 +544,7 @@ export default function PrizePage(props: Panel & { history: boolean }) {
               </div>
             </details>
             {e.unresolved > 0 && (
-              <Hint>{e.unresolved} unverified entries excluded.</Hint>
+              <Hint>{e.unresolved} attendance entries awaiting review.</Hint>
             )}
             {e.status === 'prep' && (
               <Hint>Start the event before drawing.</Hint>

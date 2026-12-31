@@ -1,4 +1,4 @@
-import type { Timer, Visual, Person, Wheel, EventData } from './model'
+import type { Timer, Visual, Person, Wheel, EventData, Draw } from './model'
 
 export function remainingSeconds(timer: Timer, now: number) {
   return timer.remaining ?? Math.max(0, Math.ceil((timer.endsAt - now) / 1000))
@@ -64,3 +64,25 @@ export const wheelColors = [
   '#92400E',
   '#9F1239',
 ]
+
+// The admin wheel can show category snapshots without widening the public payload.
+// event_ops.wheel returns non-rejected results in slot order.
+export function adminResults(
+  wheel: Wheel | null,
+  attempts: Draw[],
+  numbers: boolean
+) {
+  if (!wheel?.results || numbers) return wheel
+  const active = attempts
+    .filter((d) => d.status !== 'rejected')
+    .sort((a, b) => a.slot - b.slot)
+  return {
+    ...wheel,
+    results: wheel.results.map((result, index) => {
+      const draw = active[index]
+      return draw && draw.label === result.label
+        ? { ...result, category: draw.category }
+        : result
+    }),
+  }
+}
