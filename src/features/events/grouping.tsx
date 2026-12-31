@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import { ArrowRightLeft, ChevronDown, Shuffle, UserPlus, X } from 'lucide-react'
+import {
+  ArrowRightLeft,
+  ChevronDown,
+  Shuffle,
+  Trash2,
+  UserPlus,
+  X,
+} from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -138,6 +145,30 @@ export function Grouping(props: GroupProps) {
           ([id, c]) => c === code && e.people[id]?.here
         )
     ) ?? []
+  async function deleteGroup(code: string) {
+    if (!doc) return
+    const count = (assignments: Record<string, string>) =>
+      Object.values(assignments).filter((c) => c === code).length
+    const key = code.startsWith('A') ? 'A' : 'G'
+    const remaining = doc.codes.filter((c) => c.startsWith(key)).length - 1
+    const message = [
+      'Delete ' + code + ' from the FGD draft?',
+      'Members returning to Unassigned: ' +
+        count(doc.members) +
+        '. PIC assignments removed: ' +
+        count(doc.pics) +
+        '.',
+      key === 'G' &&
+        'Any case study and discussion questions for this group will be lost.',
+      'Other group codes, attendance and published groups stay unchanged.',
+    ]
+      .filter(Boolean)
+      .join(' ')
+    if (await edit('deleteGroup', { code }, message)) {
+      change((current) => ({ ...current, [key]: remaining }))
+      set('')
+    }
+  }
   const planned = doc?.codes.filter((c) => c.startsWith('G')) ?? []
   const complete = planned.filter(
     (c) =>
@@ -350,6 +381,20 @@ export function Grouping(props: GroupProps) {
                   )}
                 </div>
                 <div className='flex flex-col gap-2 border-t pt-4 @lg/content:flex-row @lg/content:flex-wrap'>
+                  {doc && fgd && !doc.codes.some((c) => c.startsWith('A')) && (
+                    <Button
+                      variant='outline'
+                      disabled={
+                        saving ||
+                        !Number.isInteger(rules.A) ||
+                        rules.A < 1 ||
+                        rules.A > 999
+                      }
+                      onClick={() => edit('plan', { pool: 'A', rules })}
+                    >
+                      Prepare APR and AR groups
+                    </Button>
+                  )}
                   {doc && mode === 'fgd' && (
                     <Pick
                       className='h-11 sm:h-9'
@@ -526,6 +571,20 @@ export function Grouping(props: GroupProps) {
                         {members.filter((p) => p.gender === 'L').length} M /{' '}
                         {members.filter((p) => p.gender === 'P').length} F
                       </span>
+                      {fgd && !locked && (
+                        <Button
+                          type='button'
+                          variant='ghost'
+                          size='icon'
+                          className='shrink-0 text-muted-foreground hover:text-destructive'
+                          aria-label={'Delete group ' + code}
+                          title={'Delete group ' + code}
+                          disabled={saving}
+                          onClick={() => deleteGroup(code)}
+                        >
+                          <Trash2 />
+                        </Button>
+                      )}
                     </header>
                     <div className='space-y-2 bg-muted/40 p-3 text-sm'>
                       {pics.map((p) => (
