@@ -197,7 +197,12 @@ export type Run = (
   data: object,
   confirmation?: string
 ) => Promise<boolean>
-export type Panel = { event: EventData; run: Run; readonly: boolean }
+export type Panel = {
+  event: EventData
+  run: Run
+  readonly: boolean
+  saving?: boolean
+}
 export const statuses = {
   prep: 'Planning',
   open: 'Live',

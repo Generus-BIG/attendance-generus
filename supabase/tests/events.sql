@@ -39,6 +39,47 @@ reset role;
 create function pg_temp.act(a text,d jsonb) returns void language plpgsql as $$
 declare e uuid:=current_setting('test.event')::uuid;
 begin perform public.events_apply(e,(public.events_read(e)->>'revision')::bigint,gen_random_uuid(),a,d);end$$;
+-- A new check-in must not block PIC edits or implicitly accept a stale roster.
+savepoint pic_setup;
+do $$
+declare e uuid:=current_setting('test.event')::uuid;
+ a uuid:=md5('1')::uuid; g uuid:=md5('2')::uuid; v jsonb;
+begin
+ perform pg_temp.act('staff',jsonb_build_object('ids',jsonb_build_array(a)));
+ perform pg_temp.act('board','{"mode":"fgd","op":"plan","rules":{"A":1,"G":1}}');
+ insert into public.attendance(form_id,participant_id,status,is_pending)
+ values('00000000-1111-4000-8000-000000000004',md5('121')::uuid,'HADIR',false);
+ assert public.events_read(e)#>>'{boards,fgd,stale}'='true';
+ perform pg_temp.act('board',jsonb_build_object('mode','fgd','op','pic','person',a,'code','A01'));
+ perform pg_temp.act('staff',jsonb_build_object('ids',jsonb_build_array(g),'pic','{"mode":"fgd","code":"G01"}'::jsonb));
+ v:=public.events_read(e)#>'{boards,fgd}';
+ assert v#>>array['draft','pics',a::text]='A01';
+ assert v#>>array['draft','pics',g::text]='G01';
+ assert v#>'{draft,members}'='{}' and v->>'stale'='true';
+ begin
+   perform pg_temp.act('board','{"mode":"fgd","op":"publish"}');
+   raise exception 'published stale draft';
+ exception when raise_exception then assert sqlerrm like 'Daftar hadir berubah%'; end;
+ begin
+   perform pg_temp.act('board',jsonb_build_object('mode','fgd','op','pic','person',a,'code','G01','from','A02'));
+   raise exception 'moved without matching source';
+ exception when raise_exception then assert sqlerrm like 'Lepaskan penugasan%'; end;
+ perform pg_temp.act('board','{"mode":"fgd","op":"late","late":"locked"}');
+ begin
+   perform pg_temp.act('board',jsonb_build_object('mode','fgd','op','pic','person',a));
+   raise exception 'edited a locked board';
+ exception when raise_exception then assert sqlerrm like 'Buka kunci%'; end;
+ perform pg_temp.act('board','{"mode":"fgd","op":"late","late":"auto"}');
+ perform pg_temp.act('board',jsonb_build_object('mode','fgd','op','pic','person',a,'code','G01','from','A01'));
+ assert public.events_read(e)#>>array['boards','fgd','draft','pics',a::text]='G01';
+ perform pg_temp.act('board',jsonb_build_object('mode','fgd','op','pic','person',a));
+ perform pg_temp.act('board','{"mode":"fgd","op":"autoPics"}');
+ v:=public.events_read(e)#>'{boards,fgd}';
+ assert v#>>array['draft','pics',a::text]='A01' and v->>'stale'='true';
+ perform pg_temp.act('board','{"mode":"fgd","op":"refresh"}');
+ assert public.events_read(e)#>>'{boards,fgd,stale}'='false';
+end$$;
+rollback to pic_setup;
 do $$declare e uuid:=current_setting('test.event')::uuid; t uuid; v jsonb; rev bigint; claims text:=current_setting('request.jwt.claims');begin
  perform pg_temp.act('board','{"mode":"fgd","op":"plan","pool":"G","rules":{"A":6,"G":5}}');
  v:=public.events_read(e)#>'{boards,fgd,draft}';
