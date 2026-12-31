@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useAuthStore } from '@/stores/auth-store'
+import { kategoriOptions } from '@/lib/generus-categories'
 import {
   type Participant,
   KELOMPOK,
@@ -13,6 +14,7 @@ import {
   PARTICIPANT_STATUS,
 } from '@/lib/schema'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -29,7 +31,6 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { DatePicker } from '@/components/date-picker'
 import { SelectDropdown } from '@/components/select-dropdown'
@@ -288,10 +289,7 @@ export function ParticipantActionDialog({
                         defaultValue={field.value}
                         onValueChange={field.onChange}
                         placeholder='Pilih kategori'
-                        items={KATEGORI.map((k) => ({
-                          label: k === 'AR' || k === 'APR' ? k : `GPN ${k}`,
-                          value: k,
-                        }))}
+                        items={kategoriOptions}
                       />
                       <FormMessage />
                     </StackedField>

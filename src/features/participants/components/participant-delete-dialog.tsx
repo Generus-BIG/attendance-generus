@@ -1,5 +1,6 @@
 'use client'
 
+import { categoryLabel } from '@/lib/generus-categories'
 import { type Participant } from '@/lib/schema'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { useParticipantsCRUD } from '../context/participants-context'
@@ -48,7 +49,9 @@ export function ParticipantDeleteDialog({
             </li>
             <li>
               Kategori:{' '}
-              <span className='font-semibold'>{currentRow.kategori}</span>
+              <span className='font-semibold'>
+                {categoryLabel(currentRow.kategori)}
+              </span>
             </li>
           </ul>
         </div>

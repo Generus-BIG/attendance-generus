@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertTriangle, CheckCircle2, Loader2, ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
+import { categoryLabel } from '@/lib/generus-categories'
 import {
   type Venue,
   KELOMPOK,
@@ -41,6 +42,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { DatePicker } from '@/components/date-picker'
 import {
+  formCategoryLabels,
   getFormConfiguredKelompok,
   getFormKelompokOptions,
 } from '../form-options'
@@ -261,11 +263,16 @@ export function RegisterParticipantForm({
             Pendaftaran Peserta Baru
           </CardTitle>
           <CardDescription className='mt-1 text-[15px] leading-relaxed text-foreground/80'>
-            Pendaftaran untuk yang belum ada di database untuk kegiatan:{' '}
+            Pendaftaran peserta baru untuk{' '}
             <span className='font-semibold text-zinc-900 dark:text-zinc-100'>
               {formConfig.title}
             </span>
           </CardDescription>
+          <p className='text-sm leading-relaxed'>
+            Kategori yang dibuka:{' '}
+            {formCategoryLabels(formConfig.allowedCategories)}. Sudah terdaftar
+            di sensus? Hubungi panitia agar datamu tidak terdaftar dua kali.
+          </p>
           {formConfig.venue && (
             <p className='text-sm font-medium'>{formConfig.venue.name}</p>
           )}
@@ -445,7 +452,7 @@ export function RegisterParticipantForm({
                                   />
                                 </FormControl>
                                 <FormLabel className='cursor-pointer text-[15px] font-medium text-zinc-700 transition-colors group-hover:text-zinc-900 dark:text-zinc-300 dark:group-hover:text-zinc-100'>
-                                  {k === 'AR' || k === 'APR' ? k : `GPN ${k}`}
+                                  {categoryLabel(k)}
                                 </FormLabel>
                               </FormItem>,
                             ]

@@ -32,9 +32,9 @@ export function Participants() {
 
         <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
           <PageHeader
-            kicker='Absensi MuMiBig'
+            kicker='Absensi Generus'
             title='Daftar Sensus'
-            description='Kelola data peserta GPN MuMiBig di sini.'
+            description='Kelola data peserta Generus di sini.'
             actions={<ParticipantsPrimaryButtons />}
           />
           <ParticipantsTable search={search} navigate={navigate} />

@@ -37,7 +37,7 @@ export function Approvals() {
 
       <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
         <PageHeader
-          kicker='Absensi MuMiBig'
+          kicker='Absensi Generus'
           title='Approval Queue'
           description='Review new participant submissions and unmatched attendance.'
         />

@@ -27,7 +27,7 @@ export async function exportToExcel(
   if (options.title) {
     worksheet.addRow([]) // Row 1 (Empty spacing)
 
-    const kickerRow = worksheet.addRow(['ABSENSI MUMIBIG']) // Row 2
+    const kickerRow = worksheet.addRow(['ABSENSI GENERUS']) // Row 2
     kickerRow.getCell(1).font = {
       name: 'Segoe UI',
       size: 9,

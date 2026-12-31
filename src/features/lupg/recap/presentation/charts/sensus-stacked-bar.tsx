@@ -42,7 +42,7 @@ export interface SensusStackedBarProps {
 }
 
 const CATEGORY_LABELS: Record<GenerusCode, string> = {
-  PAUD: 'PAUD',
+  PAUD: 'Paud',
   GPN_A: 'GPN A',
   GPN_B: 'GPN B',
   AR: 'AR',

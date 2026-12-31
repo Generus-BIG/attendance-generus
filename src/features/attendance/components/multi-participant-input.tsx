@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { Check, ChevronsUpDown, X } from 'lucide-react'
+import { categoryLabel } from '@/lib/generus-categories'
 import { type Participant } from '@/lib/schema'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
@@ -143,7 +144,7 @@ export function MultiParticipantInput({
                 return (
                   <CommandItem
                     key={participant.id}
-                    value={`${participant.name} ${participant.kelompok} ${participant.kategori}`}
+                    value={`${participant.name} ${participant.kelompok} ${categoryLabel(participant.kategori)}`}
                     onSelect={() => toggleParticipant(participant.id)}
                   >
                     <Check
@@ -155,7 +156,8 @@ export function MultiParticipantInput({
                     <div className='flex flex-col'>
                       <span>{participant.name}</span>
                       <span className='text-xs text-muted-foreground'>
-                        {participant.kelompok} - {participant.kategori}
+                        {participant.kelompok} -{' '}
+                        {categoryLabel(participant.kategori)}
                       </span>
                     </div>
                   </CommandItem>

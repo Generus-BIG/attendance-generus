@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { exportToExcel } from '@/lib/export'
+import { kategoriOptions, categoryLabel } from '@/lib/generus-categories'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -108,12 +109,7 @@ export function ExportParticipantsDialog() {
       const dataToExport = filtered.map((p) => ({
         Nama: p.name || '-',
         Kelompok: p.kelompok || '-',
-        Kategori:
-          p.kategori === 'A'
-            ? 'GPN A'
-            : p.kategori === 'B'
-              ? 'GPN B'
-              : p.kategori || '-',
+        Kategori: categoryLabel(p.kategori || '-'),
         Gender: p.gender === 'L' ? 'Laki-laki' : 'Perempuan',
         Status: p.status === 'active' ? 'Aktif' : 'Nonaktif',
         'Tempat Lahir': p.birthPlace || '-',
@@ -135,16 +131,12 @@ export function ExportParticipantsDialog() {
             : 'Semua Kelompok') || undefined
       const activeKategoriTitle =
         selectedKategori !== 'all'
-          ? selectedKategori === 'A'
-            ? 'GPN A'
-            : selectedKategori === 'B'
-              ? 'GPN B'
-              : selectedKategori
+          ? categoryLabel(selectedKategori)
           : 'Semua Kategori'
 
-      await exportToExcel(dataToExport, 'Daftar_Peserta_MuMiBig', {
-        title: 'Laporan Daftar Peserta GPN',
-        description: 'Daftar data detail peserta GPN MuMiBig.',
+      await exportToExcel(dataToExport, 'Daftar_Peserta_Generus', {
+        title: 'Laporan Daftar Peserta Generus',
+        description: 'Data peserta dari Absensi Generus.',
         metadata: {
           Kelompok: activeKelompokTitle,
           Kategori: activeKategoriTitle,
@@ -238,10 +230,11 @@ export function ExportParticipantsDialog() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value='all'>Semua Kategori</SelectItem>
-                <SelectItem value='A'>GPN A</SelectItem>
-                <SelectItem value='B'>GPN B</SelectItem>
-                <SelectItem value='AR'>AR</SelectItem>
-                <SelectItem value='APR'>APR</SelectItem>
+                {kategoriOptions.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

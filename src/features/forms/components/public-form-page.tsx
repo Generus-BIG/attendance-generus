@@ -33,15 +33,16 @@ export function PublicFormPage({ slug }: PublicFormPageProps) {
   } = useQuery({
     queryKey: ['public_form', slug],
     queryFn: () => getFormBySlug(slug),
-    staleTime: 1000 * 60 * 5,
+    // An admin can adjust eligible categories while the participant is away.
+    staleTime: 0,
     enabled: Boolean(slug),
   })
 
   useEffect(() => {
     if (!formConfig) return
 
-    const title = `Absensi MuMiBig — ${formConfig.title}`
-    const description = `Form kehadiran ${formConfig.title} — Absensi MuMiBig`
+    const title = `Absensi Generus — ${formConfig.title}`
+    const description = `Form kehadiran ${formConfig.title} — Absensi Generus`
 
     document.title = title
 

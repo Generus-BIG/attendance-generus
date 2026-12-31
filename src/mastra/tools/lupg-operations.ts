@@ -4,6 +4,7 @@ import {
   dataViewSchema,
   monthSchema,
 } from '../../features/assistant/data-view.js'
+import { categoryLabel, categoryRank } from '../../lib/generus-categories.js'
 import {
   callerDatabase,
   callerSchema,
@@ -107,9 +108,11 @@ export function createLupgOperationTools(config: DataConfig) {
                     .abortSignal(signal)
               )
               return view(
-                'Definisi kategori aktif yang dapat dibaca menurut RLS.',
+                'Urutan kategori Generus dari tingkat terendah ke tertinggi. GPN berarti Generus PraNikah, hanya untuk GPN A dan GPN B.',
                 [col('label', 'Kategori')],
-                rows.map((r) => ({ label: r.value }))
+                rows
+                  .map((r) => ({ label: categoryLabel(r.value) }))
+                  .sort((a, b) => categoryRank(a.label) - categoryRank(b.label))
               )
             }
             const table =
@@ -219,7 +222,7 @@ export function createLupgOperationTools(config: DataConfig) {
                 date: activityById.get(row.activity_id)?.activity_date ?? month,
                 participant: row.participant_name,
                 gender: row.participant_gender ?? null,
-                category: row.participant_category_code,
+                category: categoryLabel(row.participant_category_code),
                 status: row.status,
                 notes: row.notes ?? null,
               }))
@@ -269,7 +272,7 @@ export function createLupgOperationTools(config: DataConfig) {
               ],
               participants.map((p) => ({
                 ...(input.includeNames ? { name: p.name } : {}),
-                category: p.category_code,
+                category: categoryLabel(p.category_code),
                 gender: p.gender,
                 active: p.status_active ? 'Ya' : 'Tidak',
                 juz: p.highest_juz,
