@@ -112,5 +112,10 @@ test('FGD presentations use occupied published groups once across both pools', a
   assert.deepEqual(presentationGroups(event, 'G', ['A01']), ['G01'])
   assert.deepEqual(presentationGroups(event, '', ['A01', 'G01']), [])
   event.boards.fgd.live = null
+  assert.deepEqual(presentationGroups(event, '', []), ['A99'])
+  event.boards.fgd.draft = live
+  assert.deepEqual(presentationGroups(event, 'G', []), ['G01'])
+  assert.deepEqual(presentationGroups(event, 'G', ['G01']), [])
+  event.boards.fgd.draft = null
   assert.deepEqual(presentationGroups(event, '', []), [])
 })

@@ -41,15 +41,15 @@ export function presentationGroups(
   scope: string,
   selected: string[]
 ) {
-  const live = event.boards.fgd.live
-  if (!live) return []
+  const groups = event.boards.fgd.live ?? event.boards.fgd.draft
+  if (!groups) return []
   const occupied = new Set<string>()
-  for (const [id, code] of Object.entries(live.members)) {
+  for (const [id, code] of Object.entries(groups.members)) {
     const person = event.people[id]
     if (person?.here && !person.staff) occupied.add(code)
   }
   const drawn = new Set(selected)
-  return live.codes.filter(
+  return groups.codes.filter(
     (code) => code.startsWith(scope) && occupied.has(code) && !drawn.has(code)
   )
 }
