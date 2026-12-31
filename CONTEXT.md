@@ -3,6 +3,14 @@
 The LUPG workspace includes PHQ, APR Intensif, and AR Intensif alongside the
 existing monthly-report workflow. The [initial schema and policies](supabase/migrations/20260820000000_mt_phq_intensif.sql) define the role and data relationships.
 
+## Tingkatan Generus
+
+Urutan dari tingkat terendah ke tertinggi adalah Paud → ACR → APR → AR → GPN A → GPN B.
+GPN berarti Generus PraNikah dan hanya mencakup GPN A serta GPN B. Absensi menyimpan keduanya sebagai
+`A` dan `B` pada konfigurasi formulir. LUPG memakai kode `PAUD`, `ACR`, `APR`, `AR`, `GPN_A`, dan `GPN_B`.
+Urutan ini tidak mengubah kategori peserta secara otomatis. Pencarian absensi mengikuti kategori aktif di sensus
+dan cakupan kategori serta kelompok formulir.
+
 ## Roles and Routes
 
 `mt` (Mubalegh Tugasan/Guru) is a first-class role assigned to exactly one

@@ -19,6 +19,11 @@ import {
   Search,
   X,
 } from 'lucide-react'
+import {
+  categoryLabel,
+  categoryLabels,
+  categoryRank,
+} from '@/lib/generus-categories'
 import { cn, getPageNumbers } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -67,7 +72,7 @@ function displayOf(r: PublicDashboardRecord) {
   return {
     name: r.participant_name || r.temp_name || '-',
     group: r.group_value || '-',
-    category: r.category_value || r.temp_category || '-',
+    category: categoryLabel(r.category_value || r.temp_category || '-'),
   }
 }
 
@@ -151,12 +156,10 @@ const KELOMPOK_OPTIONS = [
   { label: 'Meruyung', value: 'Meruyung' },
 ]
 
-const KATEGORI_OPTIONS = [
-  { label: 'GPN A', value: 'GPN A' },
-  { label: 'GPN B', value: 'GPN B' },
-  { label: 'AR', value: 'AR' },
-  { label: 'APR', value: 'APR' },
-]
+const KATEGORI_OPTIONS = categoryLabels.map((label) => ({
+  label,
+  value: label,
+}))
 
 const STATUS_OPTIONS = [
   { label: 'Hadir', value: 'HADIR' },
@@ -574,8 +577,8 @@ export function RealtimeAttendanceLog({ records }: RealtimeAttendanceLogProps) {
         valA = displayOf(a).group.toLowerCase()
         valB = displayOf(b).group.toLowerCase()
       } else if (sortField === 'category') {
-        valA = displayOf(a).category.toLowerCase()
-        valB = displayOf(b).category.toLowerCase()
+        valA = categoryRank(displayOf(a).category)
+        valB = categoryRank(displayOf(b).category)
       } else if (sortField === 'status') {
         valA = a.status.toLowerCase()
         valB = b.status.toLowerCase()

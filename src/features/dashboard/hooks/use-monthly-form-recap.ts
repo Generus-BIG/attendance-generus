@@ -1,5 +1,6 @@
 import { format, parseISO } from 'date-fns'
 import { useQuery } from '@tanstack/react-query'
+import { categoryLabels } from '@/lib/generus-categories'
 import {
   fetchMonthlyAttendance,
   aggregateMonthlyRecap,
@@ -35,10 +36,7 @@ export function useMonthlyFormRecap({
         fetchMonthlyAttendance({ formIds, month: monthDate }),
         // All categories selectable by attendance forms must be counted in the
         // denominator used by dashboard attendanceRate, izinRate, and Alpa.
-        fetchCensusParticipants(
-          ['GPN A', 'GPN B', 'AR', 'APR', 'Paud', 'ACR'],
-          kelompokId
-        ),
+        fetchCensusParticipants(categoryLabels, kelompokId),
       ])
       return aggregateMonthlyRecap(records, monthDate, censusParticipants)
     },

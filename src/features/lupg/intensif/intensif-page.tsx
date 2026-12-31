@@ -868,10 +868,10 @@ function IntensifParticipantDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='GPN A'>GPN A</SelectItem>
-                <SelectItem value='GPN B'>GPN B</SelectItem>
-                <SelectItem value='AR'>AR</SelectItem>
                 <SelectItem value='APR'>APR</SelectItem>
+                <SelectItem value='AR'>AR</SelectItem>
+                <SelectItem value='GPN B'>GPN B</SelectItem>
+                <SelectItem value='GPN A'>GPN A</SelectItem>
               </SelectContent>
             </Select>
           </label>

@@ -15,14 +15,7 @@ export const kelompokOptions = [
   { label: 'Meruyung', value: 'Meruyung', icon: Users },
 ] as const
 
-export const kategoriOptions = [
-  { label: 'GPN A', value: 'A' },
-  { label: 'GPN B', value: 'B' },
-  { label: 'AR', value: 'AR' },
-  { label: 'APR', value: 'APR' },
-  { label: 'Paud', value: 'Paud' },
-  { label: 'ACR', value: 'ACR' },
-] as const
+export { kategoriOptions } from '@/lib/generus-categories'
 
 export const genderOptions = [
   { label: 'Laki-laki', value: 'L' },

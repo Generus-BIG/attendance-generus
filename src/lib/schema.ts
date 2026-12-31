@@ -1,8 +1,9 @@
 import { z } from 'zod'
+import { KATEGORI } from './generus-categories'
 
 // === Enums & Constants ===
 export const KELOMPOK = ['BIG 1', 'BIG 2', 'Cakra', 'Limo', 'Meruyung'] as const
-export const KATEGORI = ['A', 'B', 'AR', 'APR', 'Paud', 'ACR'] as const
+export { KATEGORI } from './generus-categories'
 export const GENDER = ['L', 'P'] as const
 export const ATTENDANCE_STATUS = ['hadir', 'izin'] as const
 export const PARTICIPANT_STATUS = ['active', 'inactive'] as const

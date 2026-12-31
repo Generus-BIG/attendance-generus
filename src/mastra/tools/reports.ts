@@ -6,6 +6,11 @@ import {
   type AssistantDataResult,
 } from '../../features/assistant/data-view.js'
 import {
+  categoryLabel,
+  categoryRank,
+  lupgCategoryCode,
+} from '../../lib/generus-categories.js'
+import {
   callerDatabase,
   callerSchema,
   defaultReportMonth,
@@ -139,7 +144,8 @@ export function createReportTools(config: DataConfig) {
                   .range(from, to)
                   .abortSignal(signal)
                 if (scope.id) q = q.eq('kelompok_id', scope.id)
-                if (input.category) q = q.eq('category_code', input.category)
+                if (input.category)
+                  q = q.eq('category_code', lupgCategoryCode(input.category))
                 if (input.gender) q = q.eq('gender', input.gender)
                 return q
               }
@@ -152,7 +158,7 @@ export function createReportTools(config: DataConfig) {
               for (const value of values) {
                 const label =
                   input.grouping === 'category'
-                    ? value.category_code
+                    ? categoryLabel(value.category_code)
                     : value.gender
                 totals.set(label, (totals.get(label) ?? 0) + value.count)
               }
@@ -160,6 +166,9 @@ export function createReportTools(config: DataConfig) {
                 .map(([label, count]) => ({ label, count }))
                 .sort(
                   (left, right) =>
+                    (input.grouping === 'category'
+                      ? categoryRank(left.label) - categoryRank(right.label)
+                      : 0) ||
                     right.count - left.count ||
                     left.label.localeCompare(right.label)
                 )
@@ -201,7 +210,7 @@ export function createReportTools(config: DataConfig) {
               ],
               values.map((value) => ({
                 kelompok: names.get(value.kelompok_id) ?? value.kelompok_id,
-                category: value.category_code,
+                category: categoryLabel(value.category_code),
                 gender: value.gender,
                 count: value.count,
               }))
@@ -305,12 +314,13 @@ export function createReportTools(config: DataConfig) {
               )
                 .filter(
                   (s) =>
-                    (!input.category || s.category_code === input.category) &&
+                    (!input.category ||
+                      s.category_code === lupgCategoryCode(input.category)) &&
                     (!input.gender || s.gender === input.gender)
                 )
                 .map((s) => ({
                   ...base(r.id),
-                  category: s.category_code,
+                  category: categoryLabel(s.category_code),
                   gender: s.gender,
                   count: s.count,
                   basis,

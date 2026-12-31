@@ -6,6 +6,12 @@ import {
   type AssistantDataResult,
 } from '../../features/assistant/data-view.js'
 import {
+  categoryLabels,
+  categoryLabel,
+  categoryRank,
+  allowedCategoryLabels,
+} from '../../lib/generus-categories.js'
+import {
   callerDatabase,
   callerSchema,
   currentReportingMonth,
@@ -77,7 +83,7 @@ export function createAbsensiReaderTools(config: DataConfig) {
     readAbsensiData: createTool({
       id: 'readAbsensiData',
       description:
-        'Read participants, forms with attendance summaries, approval registrations, raw attendance logs, or dashboard aggregates with finite filters. Dashboard supports selected forms, totals, daily attendance trends, group/category/gender breakdowns, izin reasons, census-based rates, and follow-up. Kelompok means participant membership except forms use organizer scope. Raw attendance counts event records, not unique people; dashboard rate divides approved records by eligible census × meeting days. Approvals are pending registrations, never active participants. Trends are chart-ready line data; category/gender/reason breakdowns become pie charts when bounded.',
+        'Read participants, forms with eligible categories and attendance summaries, approval registrations, raw attendance logs, or dashboard aggregates with finite filters. Dashboard supports selected forms, totals, daily attendance trends, group/category/gender breakdowns, izin reasons, census-based rates, and follow-up. Kelompok means participant membership except forms use organizer scope. Raw attendance counts event records, not unique people; dashboard rate divides approved records by eligible census × meeting days. Approvals are pending registrations, never active participants. Trends are chart-ready line data; category/gender/reason breakdowns become pie charts when bounded.',
       inputSchema,
       outputSchema: dataViewSchema,
       requestContextSchema: callerSchema,
@@ -162,6 +168,7 @@ export function createAbsensiReaderTools(config: DataConfig) {
                     'id,name,gender,group_id,category:lookup_values!participants_category_id_fkey(value),group:lookup_values!participants_group_id_fkey(value)'
                   )
                   .eq('status_active', true)
+                  .eq('is_khusus', false)
                   .order('id')
                   .range(from, to)
                   .abortSignal(signal)
@@ -170,8 +177,8 @@ export function createAbsensiReaderTools(config: DataConfig) {
               }
             )
             const census = participants.filter((participant) =>
-              ['GPN A', 'GPN B', 'AR', 'APR'].includes(
-                participant.category?.value ?? ''
+              categoryLabels.includes(
+                categoryLabel(participant.category?.value ?? '')
               )
             )
             const attendance = formIds.length
@@ -190,6 +197,7 @@ export function createAbsensiReaderTools(config: DataConfig) {
                     participant: z
                       .object({
                         name: id,
+                        is_khusus: z.boolean().optional(),
                         gender: nullable,
                         group_id: nullable,
                         category: z.object({ value: id }).nullable().optional(),
@@ -203,7 +211,7 @@ export function createAbsensiReaderTools(config: DataConfig) {
                     client
                       .from('attendance')
                       .select(
-                        'id,status,timestamp,participant_id,temp_name,temp_group,temp_category,temp_gender,permission_reason,form_id,participant:participants!attendance_participant_id_fkey(name,gender,group_id,category:lookup_values!participants_category_id_fkey(value),group:lookup_values!participants_group_id_fkey(value))'
+                        'id,status,timestamp,participant_id,temp_name,temp_group,temp_category,temp_gender,permission_reason,form_id,participant:participants!attendance_participant_id_fkey(name,is_khusus,gender,group_id,category:lookup_values!participants_category_id_fkey(value),group:lookup_values!participants_group_id_fkey(value))'
                       )
                       .in('form_id', formIds)
                       .eq('is_pending', false)
@@ -217,9 +225,10 @@ export function createAbsensiReaderTools(config: DataConfig) {
               : []
             const rows = attendance.filter(
               (row) =>
-                !scope.id ||
-                row.participant?.group_id === scope.id ||
-                (!row.participant_id && row.temp_group === scope.label)
+                !row.participant?.is_khusus &&
+                (!scope.id ||
+                  row.participant?.group_id === scope.id ||
+                  (!row.participant_id && row.temp_group === scope.label))
             )
             const meetings = new Set(
               rows.map((row) => jakartaDay(row.timestamp))
@@ -303,9 +312,11 @@ export function createAbsensiReaderTools(config: DataConfig) {
                   group:
                     row.participant?.group?.value ?? row.temp_group ?? null,
                   category:
-                    row.participant?.category?.value ??
-                    row.temp_category ??
-                    null,
+                    categoryLabel(
+                      row.participant?.category?.value ??
+                        row.temp_category ??
+                        ''
+                    ) || null,
                   hadir: 0,
                   izin: 0,
                 }
@@ -347,9 +358,11 @@ export function createAbsensiReaderTools(config: DataConfig) {
               input.detail === 'groups'
                 ? (row.participant?.group?.value ?? row.temp_group ?? 'Unknown')
                 : input.detail === 'categories'
-                  ? (row.participant?.category?.value ??
-                    row.temp_category ??
-                    'Unknown')
+                  ? categoryLabel(
+                      row.participant?.category?.value ??
+                        row.temp_category ??
+                        'Unknown'
+                    )
                   : input.detail === 'genders'
                     ? (row.participant?.gender ?? row.temp_gender ?? 'Unknown')
                     : row.status === 'HADIR'
@@ -368,7 +381,7 @@ export function createAbsensiReaderTools(config: DataConfig) {
                   input.detail === 'groups'
                     ? (participant.group?.value ?? 'Unknown')
                     : input.detail === 'categories'
-                      ? (participant.category?.value ?? 'Unknown')
+                      ? categoryLabel(participant.category?.value ?? 'Unknown')
                       : (participant.gender ?? 'Unknown')
                 const bucket = buckets.get(key) ?? { count: 0, census: 0 }
                 bucket.census++
@@ -379,7 +392,10 @@ export function createAbsensiReaderTools(config: DataConfig) {
               buckets.set('Alpa', { count: alpa, census: 0 })
             }
             const labelKey = input.detail === 'reasons' ? 'reason' : 'label'
-            const breakdown = [...buckets].map(([label, value]) => ({
+            const entries = [...buckets]
+            if (input.detail === 'categories')
+              entries.sort(([a], [b]) => categoryRank(a) - categoryRank(b))
+            const breakdown = entries.map(([label, value]) => ({
               [labelKey]: label,
               count: value.count,
               ...(input.detail === 'reasons' ? {} : { census: value.census }),
@@ -459,7 +475,7 @@ export function createAbsensiReaderTools(config: DataConfig) {
             const visible = rows.map((row) => ({
               ...(input.includeNames ? { name: row.name } : {}),
               kelompok: row.groups?.value ?? null,
-              category: row.categories?.value ?? null,
+              category: categoryLabel(row.categories?.value ?? '') || null,
               gender: row.gender ?? null,
               active: row.status_active ? 'Ya' : 'Tidak',
               birthDate: row.birth_date ?? null,
@@ -488,6 +504,7 @@ export function createAbsensiReaderTools(config: DataConfig) {
                 title: id,
                 date: id,
                 form_type: id,
+                allowed_categories: z.array(id).nullish(),
                 kelompok_id: nullable,
                 is_active: z.boolean(),
                 kelompok: z.object({ value: id }).nullable().optional(),
@@ -497,7 +514,7 @@ export function createAbsensiReaderTools(config: DataConfig) {
                 let query = client
                   .from('attendance_forms')
                   .select(
-                    'id,title,date,form_type,kelompok_id,is_active,kelompok:lookup_values!attendance_forms_kelompok_id_fkey(value)'
+                    'id,title,date,form_type,kelompok_id,is_active,allowed_categories,kelompok:lookup_values!attendance_forms_kelompok_id_fkey(value)'
                   )
                   .gte('date', range.start)
                   .lt('date', range.end)
@@ -544,6 +561,9 @@ export function createAbsensiReaderTools(config: DataConfig) {
                 title: row.title,
                 date: row.date.slice(0, 10),
                 type: row.form_type,
+                categories:
+                  allowedCategoryLabels(row.allowed_categories ?? undefined) ||
+                  'Tidak ada',
                 organizer: row.kelompok?.value ?? null,
                 active: row.is_active ? 'Ya' : 'Tidak',
                 hadir: count.hadir,
@@ -557,6 +577,7 @@ export function createAbsensiReaderTools(config: DataConfig) {
                 col('title', 'Formulir'),
                 col('date', 'Tanggal', 'date'),
                 col('type', 'Jenis'),
+                col('categories', 'Kategori yang diizinkan'),
                 col('organizer', 'Penyelenggara'),
                 col('active', 'Aktif'),
                 col('hadir', 'Hadir', 'number'),
@@ -622,7 +643,7 @@ export function createAbsensiReaderTools(config: DataConfig) {
               rows.map((row) => ({
                 name: row.name,
                 group: row.suggested_group ?? null,
-                category: row.suggested_category ?? null,
+                category: categoryLabel(row.suggested_category ?? '') || null,
                 gender: row.suggested_gender ?? null,
                 status: row.status ?? 'pending',
                 recordedAt:

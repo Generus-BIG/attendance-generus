@@ -12,7 +12,7 @@ export const CATEGORY_CODES = [
 export type CategoryCode = (typeof CATEGORY_CODES)[number]
 
 export const CATEGORY_LABELS: Record<CategoryCode, string> = {
-  PAUD: 'PAUD',
+  PAUD: 'Paud',
   ACR: 'ACR',
   APR: 'APR',
   AR: 'AR',
@@ -28,10 +28,10 @@ export const CATEGORY_LABELS: Record<CategoryCode, string> = {
 export const DERIVED_SENSUS_CATEGORIES: ReadonlySet<CategoryCode> = new Set([
   'PAUD',
   'ACR',
+  'APR',
+  'AR',
   'GPN_A',
   'GPN_B',
-  'AR',
-  'APR',
 ])
 
 export const PROGRAM_CODES = [

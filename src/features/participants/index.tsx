@@ -34,7 +34,7 @@ export function Participants() {
           <PageHeader
             kicker='Absensi MuMiBig'
             title='Daftar Sensus'
-            description='Kelola data peserta GPN MuMiBig di sini.'
+            description='Kelola data peserta Generus MuMiBig di sini.'
             actions={<ParticipantsPrimaryButtons />}
           />
           <ParticipantsTable search={search} navigate={navigate} />

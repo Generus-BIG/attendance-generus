@@ -1,7 +1,7 @@
-import { createViteTestServer } from '../../../scripts/vite-test-server.mjs'
 import { RequestContext } from '@mastra/core/request-context'
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
+import { createViteTestServer } from '../../../scripts/vite-test-server.mjs'
 
 let vite
 before(async () => {
@@ -384,6 +384,7 @@ test('Absensi dashboard supports selected forms, census rates, reasons, groups, 
       {
         id: F,
         title: 'Pertemuan',
+        allowed_categories: ['A', 'AR', 'APR', 'B'],
         date: '2026-09-14T00:00:00+07:00',
         form_type: 'kelompok',
         kelompok_id: K,
@@ -533,6 +534,26 @@ test('Absensi dashboard supports selected forms, census rates, reasons, groups, 
     tables
   )
   assert.equal(forms.rows[0].izin, 1)
+  assert.equal(forms.rows[0].categories, 'APR, AR, GPN A, GPN B')
+  const categories = await run(
+    ...base,
+    { operation: 'dashboard', detail: 'categories', month: '2026-09' },
+    {
+      ...tables,
+      participants: ['GPN B', 'ACR', 'Paud', 'GPN A', 'AR', 'APR'].map(
+        (value, i) => ({
+          ...tables.participants[0],
+          id: String(i),
+          category: { value },
+        })
+      ),
+    }
+  )
+  assert.deepEqual(
+    categories.rows.map((row) => row.label),
+    ['Paud', 'ACR', 'APR', 'AR', 'GPN A', 'GPN B']
+  )
+  assert.ok(categories.rows.every((row) => row.census === 1))
   assert.deepEqual(forms.presentation, {
     kind: 'cartesian',
     chartType: 'stacked-bar',
@@ -600,4 +621,24 @@ test('reference definitions are finite reads and include configured labels', asy
   )
   assert.equal(result.source.route, '/admin/lupg/config')
   assert.equal(result.rows[0].code, 'GOMA')
+})
+
+test('Assistant category definitions use Generus order, including Paud and ACR without a prefix', async () => {
+  const labels = ['Paud', 'ACR', 'APR', 'AR', 'GPN A', 'GPN B']
+  const result = await run(
+    '/src/mastra/tools/lupg.ts',
+    'createLupgTools',
+    'readLupgOperations',
+    { operation: 'definitions', definition: 'categories' },
+    {
+      lookup_values: [...labels]
+        .reverse()
+        .map((value, i) => ({ id: String(i), value })),
+    }
+  )
+  assert.deepEqual(
+    result.rows.map((row) => row.label),
+    labels
+  )
+  assert.match(result.summary, /Generus PraNikah/)
 })

@@ -1,6 +1,7 @@
 import { format } from 'date-fns'
 import { type ColumnDef } from '@tanstack/react-table'
 import { id as idLocale } from 'date-fns/locale'
+import { categoryLabel, categoryRank } from '@/lib/generus-categories'
 import { type Attendance, type Participant } from '@/lib/schema'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
@@ -128,6 +129,8 @@ export const attendanceColumns: ColumnDef<AttendanceWithParticipant>[] = [
   },
   {
     id: 'kategori',
+    sortingFn: (a, b, id) =>
+      categoryRank(a.getValue(id)) - categoryRank(b.getValue(id)),
     accessorFn: (row) => row.participant?.kategori || row.tempKategori || '-',
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title='Kategori' />
@@ -136,11 +139,7 @@ export const attendanceColumns: ColumnDef<AttendanceWithParticipant>[] = [
       const kategori =
         row.original.participant?.kategori || row.original.tempKategori
       if (!kategori || (kategori as string) === '-') return <span>-</span>
-      return (
-        <Badge variant='outline'>
-          {kategori === 'A' ? 'GPN A' : kategori === 'B' ? 'GPN B' : kategori}
-        </Badge>
-      )
+      return <Badge variant='outline'>{categoryLabel(kategori)}</Badge>
     },
     filterFn: (row, _id, value) => {
       const kategori =

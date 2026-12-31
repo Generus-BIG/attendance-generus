@@ -27,7 +27,8 @@ function RegisterPage() {
   } = useQuery({
     queryKey: ['public_form', slug],
     queryFn: () => getFormBySlug(slug),
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    // An admin can adjust eligible categories while the participant is away.
+    staleTime: 0,
   })
 
   if (isLoading) {

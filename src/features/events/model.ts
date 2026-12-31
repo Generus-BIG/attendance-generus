@@ -209,7 +209,7 @@ export const policies = {
   session: 'Once per session',
   repeat: 'Allow repeat wins',
 }
-export const categories = ['APR', 'AR', 'GPN A', 'GPN B', 'ACR', 'Paud']
+export { categoryLabels as categories } from '../../lib/generus-categories'
 export function pool(mode: Mode, p: Person) {
   if (!p.here || p.staff) return ''
   if (mode === 'games') return 'G'

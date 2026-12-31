@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query'
 import { id as idLocale } from 'date-fns/locale'
 import { Check, Search, Loader2, ChevronsUpDown, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
+import { categoryLabel } from '@/lib/generus-categories'
 import {
   type Venue,
   type FormBanner,
@@ -49,6 +50,8 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import {
+  formSearchScope,
+  normalizeSearchText,
   getFormConfiguredKelompok,
   getFormKelompokOptions,
 } from '../form-options'
@@ -165,29 +168,37 @@ export function PublicAttendanceForm({
     form.setValue('tempKelompok', configuredKelompok)
   }, [configuredKelompok, form])
 
-  // Debounce search query
+  const normalizedQuery = normalizeSearchText(searchQuery)
   useEffect(() => {
     const timer = setTimeout(() => {
-      setState({ debouncedQuery: searchQuery })
+      setState({ debouncedQuery: normalizedQuery })
     }, 300)
     return () => clearTimeout(timer)
-  }, [searchQuery])
+  }, [normalizedQuery])
 
   const {
-    data: participants = [],
+    data: matches,
     isError: isParticipantSearchError,
-    isLoading: isLoadingParticipants,
+    isFetching,
+    isPaused,
   } = useQuery({
     queryKey: [
-      'participants',
-      debouncedQuery,
-      formConfig.allowedCategories,
+      'form-participants',
       formConfig.id,
+      formConfig.allowedCategories,
+      formConfig.kelompokId,
+      debouncedQuery,
     ],
     queryFn: () => searchParticipants(formConfig.id, debouncedQuery),
-    enabled: open, // Fetch when popover is open, even with empty query
-    staleTime: 1000 * 60, // 1 minute
+    enabled: open && normalizedQuery === debouncedQuery,
+    staleTime: 0,
+    retry: 1,
   })
+  // Don't let Enter select an earlier match while the new text is debouncing.
+  const isLoadingParticipants = normalizedQuery !== debouncedQuery || isFetching
+  const searchFailed = isParticipantSearchError || isPaused
+  const participants =
+    isLoadingParticipants || searchFailed ? [] : (matches ?? [])
 
   async function onSubmit(data: PublicFormValues) {
     setState({ isSubmitting: true })
@@ -424,30 +435,37 @@ export function PublicAttendanceForm({
                                 </div>
                               </CommandGroup>
                             )}
+                            {!isLoadingParticipants && searchFailed && (
+                              <CommandEmpty className='py-4 text-center text-[15px]'>
+                                <span className='font-medium text-destructive'>
+                                  Pencarian peserta sedang tidak tersedia.
+                                  Silakan coba lagi.
+                                </span>
+                              </CommandEmpty>
+                            )}
                             {!isLoadingParticipants &&
-                              isParticipantSearchError && (
-                                <CommandEmpty className='py-4 text-center text-[15px]'>
-                                  <span className='font-medium text-destructive'>
-                                    Pencarian peserta sedang tidak tersedia.
-                                    Silakan coba lagi.
-                                  </span>
-                                </CommandEmpty>
-                              )}
-                            {!isLoadingParticipants &&
-                              !isParticipantSearchError &&
+                              !searchFailed &&
                               participants.length === 0 && (
                                 <CommandEmpty className='py-4 text-center text-[15px]'>
-                                  <div className='flex flex-col items-center justify-center gap-3 px-4 py-2'>
-                                    <span className='font-medium text-muted-foreground'>
-                                      Nama tidak ditemukan.
-                                    </span>
+                                  <div
+                                    role='status'
+                                    className='space-y-2 px-4 text-left text-sm leading-5'
+                                  >
+                                    <p className='font-semibold'>
+                                      Nama tidak ditemukan di formulir ini.
+                                    </p>
+                                    <p>{formSearchScope(formConfig)}</p>
+                                    <p>
+                                      Sudah terdaftar di sensus? Cek ejaan atau
+                                      hubungi panitia sebelum mendaftar lagi.
+                                    </p>
                                     <Button
                                       variant='secondary'
                                       asChild
-                                      className='h-10 w-full rounded-lg px-6 text-sm font-medium sm:w-auto'
+                                      className='h-11 w-full rounded-lg px-2 text-sm font-medium sm:w-auto'
                                     >
                                       <a href={registerUrl}>
-                                        Klik buat daftar!
+                                        Daftar sebagai peserta baru
                                       </a>
                                     </Button>
                                   </div>
@@ -484,6 +502,12 @@ export function PublicAttendanceForm({
                                 </CommandItem>
                               ))}
                             </CommandGroup>
+                            {participants.length === 20 && (
+                              <p className='px-4 py-3 text-sm text-muted-foreground'>
+                                Menampilkan 20 nama. Ketik nama lebih lengkap
+                                untuk mempersempit pencarian.
+                              </p>
+                            )}
                           </CommandList>
                         </Command>
                       </PopoverContent>
@@ -603,7 +627,7 @@ export function PublicAttendanceForm({
                                     />
                                   </FormControl>
                                   <FormLabel className='flex-1 cursor-pointer py-2 text-[15px] font-medium text-foreground/90 transition-colors group-hover:text-foreground after:absolute after:inset-0'>
-                                    {k === 'A' || k === 'B' ? `GPN ${k}` : k}
+                                    {categoryLabel(k)}
                                   </FormLabel>
                                 </FormItem>,
                               ]
@@ -764,13 +788,13 @@ export function PublicAttendanceForm({
 
               <div className='flex flex-col items-center gap-2 text-center'>
                 <p className='text-[14px] text-muted-foreground'>
-                  Belum nemu namamu?
+                  Belum terdaftar di sensus?
                 </p>
                 <a
                   href={registerUrl}
                   className='text-[15px] font-semibold text-foreground underline decoration-foreground underline-offset-3 transition-opacity hover:opacity-75'
                 >
-                  Yuk isi data kamu disini
+                  Daftar sebagai peserta baru
                 </a>
               </div>
             </div>

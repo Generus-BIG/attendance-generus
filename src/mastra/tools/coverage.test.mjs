@@ -1,7 +1,7 @@
-import { createViteTestServer } from '../../../scripts/vite-test-server.mjs'
 import { RequestContext } from '@mastra/core/request-context'
 import assert from 'node:assert/strict'
 import { before, after, test } from 'node:test'
+import { createViteTestServer } from '../../../scripts/vite-test-server.mjs'
 
 let vite
 before(async () => {
@@ -274,7 +274,7 @@ test('LUPG sensus can return a bounded composition chart without exposing raw gr
     operation: 'sensus',
     grouping: 'category',
   })
-  assert.deepEqual(result.rows, [{ label: 'PAUD', count: 7 }])
+  assert.deepEqual(result.rows, [{ label: 'Paud', count: 7 }])
   assert.deepEqual(result.presentation, {
     kind: 'pie',
     categoryKey: 'label',
@@ -335,4 +335,26 @@ test('source arithmetic and missing-vs-zero survive cards', async () => {
   const mu = await run('readLupgReports', { ...input, operation: 'mustin' })
   assert.equal(mu.rows[0].status, 'done')
   assert.equal(mu.rows[0].overdue, null)
+})
+
+test('Assistant uses LUPG census codes for filtering and human category labels for results', async () => {
+  const seen = []
+  const result = await run(
+    'readLupgReports',
+    { operation: 'sensus', category: 'GPN A' },
+    {
+      ...fixtures,
+      lupg_sensus: [
+        { kelompok_id: K, category_code: 'GPN_A', gender: 'P', count: 3 },
+      ],
+    },
+    seen
+  )
+  assert.equal(
+    seen
+      .find((url) => url.pathname.endsWith('/lupg_sensus'))
+      .searchParams.get('category_code'),
+    'eq.GPN_A'
+  )
+  assert.equal(result.rows[0].category, 'GPN A')
 })

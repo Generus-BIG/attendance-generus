@@ -9,6 +9,7 @@ import { Check, ChevronsUpDown, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { analytics } from '@/lib/analytics'
+import { kategoriOptions, categoryLabel } from '@/lib/generus-categories'
 import {
   type Attendance,
   type Participant,
@@ -511,7 +512,9 @@ export function AttendanceActionDialog({
                 ? (values.permissionReason ?? undefined)
                 : undefined,
             p_permission_description:
-              values.status === 'izin' ? (values.notes ?? undefined) : undefined,
+              values.status === 'izin'
+                ? (values.notes ?? undefined)
+                : undefined,
             p_temp_name: values.tempName ?? undefined,
             p_temp_group: values.tempKelompok ?? undefined,
             p_temp_category: values.tempKategori ?? undefined,
@@ -752,7 +755,7 @@ export function AttendanceActionDialog({
                                 {filteredParticipants.map((participant) => (
                                   <CommandItem
                                     key={participant.id}
-                                    value={`${participant.name} ${participant.kelompok} ${participant.kategori}`}
+                                    value={`${participant.name} ${participant.kelompok} ${categoryLabel(participant.kategori)}`}
                                     onSelect={() => {
                                       form.setValue(
                                         'participantId',
@@ -774,11 +777,7 @@ export function AttendanceActionDialog({
                                       <span>{participant.name}</span>
                                       <span className='text-xs text-muted-foreground'>
                                         {participant.kelompok} -{' '}
-                                        {participant.kategori === 'A'
-                                          ? 'GPN A'
-                                          : participant.kategori === 'B'
-                                            ? 'GPN B'
-                                            : `Kategori ${participant.kategori}`}
+                                        {categoryLabel(participant.kategori)}
                                       </span>
                                     </div>
                                   </CommandItem>
@@ -903,10 +902,7 @@ export function AttendanceActionDialog({
                         value={field.value || undefined}
                         onValueChange={field.onChange}
                         placeholder='Pilih kategori'
-                        items={KATEGORI.map((k) => ({
-                          label: k === 'A' ? 'GPN A' : k === 'B' ? 'GPN B' : k,
-                          value: k,
-                        }))}
+                        items={kategoriOptions}
                       />
                       <FormMessage />
                     </FormItem>

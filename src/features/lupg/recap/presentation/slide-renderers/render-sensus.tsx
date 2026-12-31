@@ -1,5 +1,4 @@
 import { useState, type KeyboardEvent } from 'react'
-import { useCaptureMode } from '../context/capture-context'
 import { m } from 'framer-motion'
 import { BarChart2, Table as TableIcon } from 'lucide-react'
 import { TableRow } from '@/components/ui/table'
@@ -24,6 +23,7 @@ import {
 import { ReportSplit } from '../components/report-split'
 import { SlideFrame } from '../components/slide-frame'
 import { usePresentationAnimation } from '../context/animation-context'
+import { useCaptureMode } from '../context/capture-context'
 import { type Slide } from '../slides'
 import { usePresPalette } from '../use-pres-palette'
 
@@ -39,7 +39,7 @@ const GENERUS_DISPLAY_ORDER: GenerusCode[] = [
   'GPN_B',
 ]
 const GENERUS_LABELS: Record<GenerusCode, string> = {
-  PAUD: 'PAUD',
+  PAUD: 'Paud',
   GPN_A: 'GPN A',
   GPN_B: 'GPN B',
   AR: 'AR',
@@ -795,7 +795,11 @@ function SensusDesaSlide({
       decorationKind={view === 'data' ? 'table' : 'split'}
       eyebrow='SENSUS'
       title='Sensus Generus per Kelompok'
-      meta={capture ? `${monthLabel} · ${view === 'data' ? 'Data' : 'Analisis'}` : metaNode}
+      meta={
+        capture
+          ? `${monthLabel} · ${view === 'data' ? 'Data' : 'Analisis'}`
+          : metaNode
+      }
       scope={scope}
       slideNumber={slideNumber}
       totalSlides={totalSlides}

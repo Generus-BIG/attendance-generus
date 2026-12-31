@@ -1,3 +1,4 @@
+import { allowedCategoryLabels as formCategoryLabels } from '@/lib/generus-categories'
 import { KELOMPOK } from '@/lib/schema'
 
 export function getConfiguredKelompok(
@@ -24,4 +25,27 @@ export function getFormConfiguredKelompok(formConfig: {
   kelompokName?: string | null
 }) {
   return getConfiguredKelompok(formConfig.formType, formConfig.kelompokName)
+}
+
+export { formCategoryLabels }
+
+export function formSearchScope(config: {
+  allowedCategories?: string[]
+  formType?: string | null
+  kelompokName?: string | null
+}) {
+  const group = config.formType === 'kelompok' && config.kelompokName
+  const categories = formCategoryLabels(config.allowedCategories)
+  if (!categories) return 'Belum ada kategori yang dibuka.'
+  return (
+    'Khusus peserta aktif ' +
+    (group ? 'kelompok ' + group + ' ' : '') +
+    'dengan kategori ' +
+    categories +
+    '.'
+  )
+}
+
+export function normalizeSearchText(text: string) {
+  return text.trim().replace(/\s+/g, ' ')
 }

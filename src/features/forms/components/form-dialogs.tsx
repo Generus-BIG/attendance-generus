@@ -30,6 +30,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { kategoriOptions } from '../../participants/data/data'
 import { useFormsContext } from '../context/forms-context'
+import { formCategoryLabels } from '../form-options'
 import { useBannerSelection } from '../use-banner-selection'
 import { useVenue } from '../use-venue'
 import { missingVenueColumn, venueMigrationMessage } from '../venue-error'
@@ -138,6 +139,7 @@ export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
     }
   }, [title, isEditing, form])
 
+  const excluded = formCategoryLabels(form.watch('allowedCategories'), true)
   const watchFormType = form.watch('formType')
 
   // Auto-set kelompokId for team_manager when type is 'kelompok'
@@ -411,6 +413,10 @@ export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
               render={() => (
                 <FormItem>
                   <FormLabel>Sensus yang diikutsertakan</FormLabel>
+                  <p className='text-sm text-muted-foreground'>
+                    Hanya peserta aktif dari kategori yang dicentang yang bisa
+                    dicari dan mengisi absensi.
+                  </p>
                   <div className='flex flex-wrap gap-4 pt-1'>
                     {kategoriOptions.map((option) => (
                       <FormField
@@ -447,6 +453,11 @@ export function FormDialogs({ open, setOpen, formToEdit }: FormDialogsProps) {
                       />
                     ))}
                   </div>
+                  {excluded && (
+                    <p className='text-sm' aria-live='polite'>
+                      Tidak diikutsertakan: <strong>{excluded}</strong>
+                    </p>
+                  )}
                   <FormMessage />
                 </FormItem>
               )}

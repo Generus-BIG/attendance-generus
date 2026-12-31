@@ -6,6 +6,7 @@ import { Loader2, Check, ChevronsUpDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { exportToExcel } from '@/lib/export'
+import { kategoriOptions, categoryLabel } from '@/lib/generus-categories'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
@@ -233,9 +234,7 @@ export function ExportAttendanceDialog() {
       const selectedKelompokSet = new Set(selectedKelompoks)
       const selectedKategoriSet = new Set(selectedKategoris)
       const mappedSelectedKategoriSet = new Set(
-        selectedKategoris.map((kat) =>
-          kat === 'A' ? 'GPN A' : kat === 'B' ? 'GPN B' : kat
-        )
+        selectedKategoris.map(categoryLabel)
       )
       let query = supabase
         .from('attendance')
@@ -284,20 +283,13 @@ export function ExportAttendanceDialog() {
         return
       }
 
-      // Map DB category values to App categories (e.g. 'GPN A' -> 'A')
-      const mapDbCategoryToLabel = (val: string) => {
-        if (val === 'GPN A') return 'GPN A'
-        if (val === 'GPN B') return 'GPN B'
-        return val
-      }
-
       // Client-side filtering for remaining conditions
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const filtered = data.reduce<any[]>((rows, item: any) => {
         const normalized = {
           ...item,
           kelompok: item.participant?.group?.value || item.temp_group || '-',
-          kategori: mapDbCategoryToLabel(
+          kategori: categoryLabel(
             item.participant?.category?.value || item.temp_category || '-'
           ),
           gender:
@@ -399,16 +391,12 @@ export function ExportAttendanceDialog() {
       const activeKategoriTitle =
         selectedKategoris.length === 0
           ? 'Semua Kategori'
-          : selectedKategoris
-              .map((kat) =>
-                kat === 'A' ? 'GPN A' : kat === 'B' ? 'GPN B' : kat
-              )
-              .join(', ')
+          : selectedKategoris.map(categoryLabel).join(', ')
 
       await exportToExcel(dataToExport, 'Log_Absensi_MuMiBig', {
         title: 'Laporan Log Kehadiran Peserta',
         description:
-          'Laporan rekap log absensi kehadiran kegiatan GPN MuMiBig.',
+          'Laporan rekap log absensi kehadiran kegiatan Generus MuMiBig.',
         metadata: {
           Periode: periodLabel,
           Formulir: activeFormTitle,
@@ -448,14 +436,6 @@ export function ExportAttendanceDialog() {
     label: k.value,
     value: k.id,
   }))
-
-  // Kategori options
-  const kategoriOptions = [
-    { label: 'GPN A', value: 'A' },
-    { label: 'GPN B', value: 'B' },
-    { label: 'AR', value: 'AR' },
-    { label: 'APR', value: 'APR' },
-  ]
 
   return (
     <Dialog open={isOpen} onOpenChange={(v) => !v && setOpen(null)}>

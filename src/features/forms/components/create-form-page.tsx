@@ -43,6 +43,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { PublicAttendanceForm } from '@/features/forms/components/PublicAttendanceForm'
 import { kategoriOptions } from '@/features/participants/data/data'
+import { formCategoryLabels } from '../form-options'
 import { useBannerSelection } from '../use-banner-selection'
 import { useVenue } from '../use-venue'
 import { missingVenueColumn, venueMigrationMessage } from '../venue-error'
@@ -122,6 +123,7 @@ export function CreateFormPage() {
 
   // Start watching values for preview
   const watchedValues = form.watch()
+  const excluded = formCategoryLabels(watchedValues.allowedCategories, true)
 
   // Auto-generate slug from title
   useEffect(() => {
@@ -376,8 +378,8 @@ export function CreateFormPage() {
                             Allowed Participants
                           </FormLabel>
                           <FormDescription>
-                            Select which participant categories can submit this
-                            form.
+                            Only active participants in the selected categories
+                            appear in search and can submit attendance.
                           </FormDescription>
                         </div>
                         <div className='grid grid-cols-3 gap-2'>
@@ -421,6 +423,11 @@ export function CreateFormPage() {
                             />
                           ))}
                         </div>
+                        {excluded && (
+                          <p className='text-sm' aria-live='polite'>
+                            Excluded categories: <strong>{excluded}</strong>
+                          </p>
+                        )}
                         <FormMessage />
                       </FormItem>
                     )}
