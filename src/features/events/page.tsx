@@ -405,6 +405,7 @@ function Overview({ event: e }: Panel) {
   const rows = boardRows(e).filter((p) =>
     p.name.toLowerCase().includes(q.trim().toLowerCase())
   )
+  const provisional = people.filter((p) => p.provisional).length
   const attendees = people.filter((p) => !p.staff)
   const committee = people.length - attendees.length
   const breakdown = new Map<string, number>()
@@ -482,6 +483,23 @@ function Overview({ event: e }: Panel) {
             <Hint>Check-ins from linked forms will appear here.</Hint>
           )}
         </div>
+        {e.attendanceEntries != null && (
+          <div className='mt-4 flex flex-wrap gap-x-3 gap-y-1 border-t pt-3 text-sm text-muted-foreground'>
+            <span>
+              {e.attendanceEntries} present entries across linked forms
+            </span>
+            <span>{people.length} unique check-ins</span>
+            {provisional > 0 && (
+              <Link
+                className='text-foreground underline underline-offset-4'
+                to={route}
+                search={{ event: e.id, tab: 'people', filter: 'provisional' }}
+              >
+                Includes {provisional} pending approval
+              </Link>
+            )}
+          </div>
+        )}
       </section>
       {e.timer && <Countdown data={e} />}
       <div className='grid gap-8 @3xl/content:grid-cols-[1.15fr_1fr]'>
@@ -649,7 +667,8 @@ function Overview({ event: e }: Panel) {
             )}
             {e.unresolved > 0 && (
               <Link to='/admin/approvals' className='text-sm underline'>
-                {e.unresolved} attendance entries need review in Approvals
+                {e.unresolved} attendance entries without a confirmed census
+                match
               </Link>
             )}
           </section>

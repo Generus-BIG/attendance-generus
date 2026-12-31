@@ -169,6 +169,8 @@ export function People(props: Panel & { filter?: string }) {
         return p.staff
       case 'staffHere':
         return p.staff && p.here
+      case 'provisional':
+        return p.here && p.provisional
       case 'here':
         return p.here
       case 'regular':
@@ -204,6 +206,7 @@ export function People(props: Panel & { filter?: string }) {
             pic: 'Assigned PICs',
             staffHere: 'Committee present',
             here: 'Checked in',
+            provisional: 'Pending approval',
             regular: 'Participants only',
             fgd: 'FGD unassigned',
             games: 'Games unassigned',
@@ -245,6 +248,7 @@ export function People(props: Panel & { filter?: string }) {
             {p.staff ? 'Committee ' + (p.division || '') : 'Participant'}
             <div className='text-muted-foreground'>
               {p.here ? 'Checked in' : 'Not checked in'}
+              {p.provisional && ' · Pending approval'}
               {p.blocked ? ' · Draw blocked' : ''}
               {prize && (
                 <div>
@@ -279,22 +283,24 @@ export function People(props: Panel & { filter?: string }) {
           </div>
           {!readonly && (
             <div className='flex flex-wrap gap-2'>
-              <Button
-                variant='outline'
-                onClick={() =>
-                  p.staff
-                    ? open(p)
-                    : run(
-                        'staff',
-                        { ids: [p.id] },
-                        'Make ' +
-                          p.name +
-                          ' a committee member? This removes their group memberships.'
-                      )
-                }
-              >
-                {p.staff ? 'Edit committee' : 'Add to committee'}
-              </Button>
+              {!p.provisional && (
+                <Button
+                  variant='outline'
+                  onClick={() =>
+                    p.staff
+                      ? open(p)
+                      : run(
+                          'staff',
+                          { ids: [p.id] },
+                          'Make ' +
+                            p.name +
+                            ' a committee member? This removes their group memberships.'
+                        )
+                  }
+                >
+                  {p.staff ? 'Edit committee' : 'Add to committee'}
+                </Button>
+              )}
               {e.config.wheel && e.status === 'open' && (
                 <Button
                   variant='ghost'
