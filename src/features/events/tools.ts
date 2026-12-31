@@ -14,6 +14,7 @@ export function previewDraw(
     p,
     label: visual.numbers ? String(i + 1).padStart(3, '0') : p.name,
   }))
+  const labels = shuffled.map((x) => x.label)
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
     ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
@@ -24,7 +25,7 @@ export function previewDraw(
     session: 'Rehearsal',
     at,
     now: at,
-    labels: shuffled.slice(0, 24).map((x) => x.label),
+    labels,
     results: shuffled.slice(0, count).map(({ p, label }) => ({
       name: label,
       label,

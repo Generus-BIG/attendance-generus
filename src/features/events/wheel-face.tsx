@@ -7,7 +7,7 @@ export function Face({
   names: string[]
   groups?: boolean
 }) {
-  const arc = 360 / names.length
+  const arc = 360 / Math.max(1, names.length)
   const x = Math.sin((arc * Math.PI) / 360) * 190,
     y = -Math.cos((arc * Math.PI) / 360) * 190
   return (
@@ -22,35 +22,39 @@ export function Face({
             <path
               fill={colors[i % colors.length]}
               stroke='white'
-              strokeWidth='1'
+              strokeWidth={groups ? 1 : Math.min(1, 36 / names.length)}
               d={['M 0 0 L', -x, y, 'A 190 190 0 0 1', x, y, 'Z'].join(' ')}
             />
           )}
-          <text
-            transform='rotate(-90)'
-            x={groups ? 135 : 151}
-            dy={groups ? '.35em' : 4}
-            fontSize={
-              groups
-                ? Math.min(30, 640 / names.length)
-                : names.length > 16
-                  ? 10
-                  : 12
-            }
-            fontWeight={600}
-            fill='white'
-            textAnchor={groups ? 'middle' : 'end'}
-          >
-            {name.length > 15 ? name.slice(0, 14) + '…' : name}
-          </text>
+          {(groups || names.length <= 100) && (
+            <text
+              transform='rotate(-90)'
+              x={groups ? 135 : 178}
+              dy='.35em'
+              fontSize={
+                groups
+                  ? Math.min(30, 640 / names.length)
+                  : Math.min(12, 680 / names.length)
+              }
+              fontWeight={600}
+              fill='white'
+              textAnchor={groups ? 'middle' : 'end'}
+            >
+              {name.length > (groups ? 15 : 12)
+                ? name.slice(0, groups ? 14 : 11) + '…'
+                : name}
+            </text>
+          )}
         </g>
       ))}
       <circle r='34' fill='#fff' />
       <circle r='29' fill='#0f172a' />
-      <path
-        d='M 0 -15 L 4 -4 L 15 0 L 4 4 L 0 15 L -4 4 L -15 0 L -4 -4 Z'
-        fill='white'
-      />
+      {groups && (
+        <path
+          d='M 0 -15 L 4 -4 L 15 0 L 4 4 L 0 15 L -4 4 L -15 0 L -4 -4 Z'
+          fill='white'
+        />
+      )}
     </svg>
   )
 }

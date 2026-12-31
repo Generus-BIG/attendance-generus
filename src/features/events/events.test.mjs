@@ -145,3 +145,15 @@ test('admin prize categories follow slots, skip rerolls and preserve anonymous r
     ''
   )
 })
+
+test('practice wheel keeps one segment per candidate including duplicate names', async () => {
+  const { previewDraw } = await import('./tools.ts')
+  const people = Array.from({ length: 150 }, (_, i) => ({
+    name: 'Person ' + (i % 75),
+  }))
+  const draw = previewDraw(people, 3, {}, 'Test')
+  assert.deepEqual(draw.labels, people.map((p) => p.name))
+  assert.equal(draw.results.length, 3)
+  const tickets = previewDraw(people, 3, { numbers: true }, 'Test')
+  assert.equal(new Set(tickets.labels).size, people.length)
+})

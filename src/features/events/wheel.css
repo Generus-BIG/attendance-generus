@@ -26,6 +26,7 @@
   min-height: 0;
 }
 .draw-disc {
+  container-type: inline-size;
   position: relative;
   width: min(100%, 390px);
   aspect-ratio: 1;
