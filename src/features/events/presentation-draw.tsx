@@ -42,21 +42,23 @@ export function PresentationDraw({ event, readonly }: Panel) {
   const alreadyFullscreen = useRef(false)
   const activeSpin = useRef<Animation | null>(null)
   const disc = useRef<HTMLDivElement>(null)
+  const { live, draft } = event.boards.fgd
+  const groups = live ?? draft
   const remaining = presentationGroups(event, scope, order)
   const codes = spin?.codes ?? remaining
   const shown = busy ? order.slice(0, -1) : order
   const latest = spin && !busy ? spin.codes[spin.index] : undefined
   const unavailable =
     event.status !== 'open'
-      ? 'Start the event and publish FGD groups to draw.'
+      ? 'Start the event to draw.'
       : readonly
         ? 'Waiting for a connection to the event.'
-        : !event.boards.fgd.live
-          ? 'Publish FGD groups to draw.'
+        : !groups
+          ? 'Create FGD groups and assign members to draw.'
           : !remaining.length
             ? presentationGroups(event, scope, []).length
               ? 'All eligible groups in this pool have been drawn.'
-              : 'No published groups with checked-in members in this pool.'
+              : 'No groups with checked-in members in this pool.'
             : ''
 
   function save(next: string[]) {
@@ -124,7 +126,7 @@ export function PresentationDraw({ event, readonly }: Panel) {
     >
       <DialogTrigger asChild>
         <Button
-          variant={event.boards.fgd.live ? 'default' : 'outline'}
+          variant={groups ? 'default' : 'outline'}
           className='h-11 sm:h-9'
         >
           <Disc3 /> Presentation wheel
@@ -277,7 +279,12 @@ export function PresentationDraw({ event, readonly }: Panel) {
               </ol>
               <p className='mt-2 text-sm text-muted-foreground'>
                 {saved
-                  ? 'Only published groups with members present. Order saved in this tab.'
+                  ? (live
+                      ? 'Published groups'
+                      : draft
+                        ? 'Draft groups'
+                        : 'Groups') +
+                    ' with checked-in members only. Order saved in this tab.'
                   : 'Tab storage unavailable. Keep this page open to retain the order.'}
               </p>
             </div>
