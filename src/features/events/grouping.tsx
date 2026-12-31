@@ -145,27 +145,29 @@ export function Grouping(props: GroupProps) {
           ([id, c]) => c === code && e.people[id]?.here
         )
     ) ?? []
-  async function deleteGroup(code: string) {
-    if (!doc) return
-    const count = (assignments: Record<string, string>) =>
-      Object.values(assignments).filter((c) => c === code).length
-    const key = code.startsWith('A') ? 'A' : 'G'
-    const remaining = doc.codes.filter((c) => c.startsWith(key)).length - 1
-    const message = [
-      'Delete ' + code + ' from the FGD draft?',
-      'Members returning to Unassigned: ' +
-        count(doc.members) +
-        '. PIC assignments removed: ' +
-        count(doc.pics) +
-        '.',
-      key === 'G' &&
-        'Any case study and discussion questions for this group will be lost.',
-      'Other group codes, attendance and published groups stay unchanged.',
-    ]
-      .filter(Boolean)
-      .join(' ')
-    if (await edit('deleteGroup', { code }, message)) {
-      change((current) => ({ ...current, [key]: remaining }))
+  const [removing, setRemoving] = useState<string>()
+  const [distribute, setDistribute] = useState(false)
+  const removalPool = removing?.startsWith('A') ? 'A' : 'G'
+  const remaining =
+    doc?.codes.filter((c) => c !== removing && c.startsWith(removalPool))
+      .length ?? 0
+  const affected = people.filter(
+    (p) =>
+      removing &&
+      doc?.members[p.id] === removing &&
+      pool(mode, p) === removalPool
+  ).length
+  const canDistribute = remaining > 0 && affected > 0
+  async function deleteGroup() {
+    if (!removing || locked || saving) return
+    if (
+      await edit(
+        distribute && canDistribute ? 'deleteAndDistribute' : 'deleteGroup',
+        { code: removing }
+      )
+    ) {
+      change((current) => ({ ...current, [removalPool]: remaining }))
+      setRemoving(undefined)
       set('')
     }
   }
@@ -580,7 +582,10 @@ export function Grouping(props: GroupProps) {
                           aria-label={'Delete group ' + code}
                           title={'Delete group ' + code}
                           disabled={saving}
-                          onClick={() => deleteGroup(code)}
+                          onClick={() => {
+                            setDistribute(false)
+                            setRemoving(code)
+                          }}
                         >
                           <Trash2 />
                         </Button>
@@ -756,6 +761,59 @@ export function Grouping(props: GroupProps) {
               doc={doc}
               close={() => move(undefined)}
             />
+          )}
+          {removing && doc.codes.includes(removing) && !locked && (
+            <Modal
+              title={'Delete ' + removing + ' from the draft?'}
+              desc={
+                'PIC assignments removed: ' +
+                Object.values(doc.pics).filter((c) => c === removing).length +
+                '. Published groups stay unchanged until you publish again.'
+              }
+              close={() => setRemoving(undefined)}
+            >
+              {removalPool === 'G' && (
+                <p className='text-sm'>
+                  This also deletes the group�s case study and discussion
+                  questions.
+                </p>
+              )}
+              {canDistribute && (
+                <Check value={distribute} set={setDistribute}>
+                  Distribute members across remaining{' '}
+                  {removalPool === 'A' ? 'APR / AR' : 'GPN'} groups
+                </Check>
+              )}
+              <Hint>
+                {!remaining && 'This is the last group in its pool. '}
+                {affected === 0
+                  ? 'No eligible members to move.'
+                  : distribute && canDistribute
+                    ? 'Eligible members (' +
+                      affected +
+                      ') will join the smallest groups first. Everyone else stays in place.'
+                    : 'Eligible members returning to Unassigned: ' +
+                      affected +
+                      '.'}
+              </Hint>
+              <div className='flex flex-wrap justify-end gap-2'>
+                <Button
+                  variant='outline'
+                  onClick={() => setRemoving(undefined)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant='destructive'
+                  disabled={saving}
+                  onClick={deleteGroup}
+                >
+                  {distribute && canDistribute
+                    ? 'Delete and distribute'
+                    : 'Delete group'}
+                </Button>
+              </div>
+            </Modal>
           )}
           {pic && (
             <StaffPicker

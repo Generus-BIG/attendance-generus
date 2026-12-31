@@ -69,6 +69,29 @@ begin
  assert public.events_read(e)#>'{boards,fgd,draft,codes}'='["A01","G01","G03"]';
 end$$;
 rollback to delete_group;
+-- Only the deleted group moves. Previously unassigned people stay unassigned.
+do $$
+declare e uuid:=current_setting('test.event')::uuid; before_doc jsonb; after_doc jsonb;
+begin
+ perform pg_temp.act('board','{"mode":"fgd","op":"generate","rules":{"A":3,"G":3}}');
+ perform pg_temp.act('board','{"mode":"fgd","op":"deleteGroup","code":"A01"}');
+ before_doc:=public.events_read(e)#>'{boards,fgd,draft,members}';
+ perform pg_temp.act('board','{"mode":"fgd","op":"deleteAndDistribute","code":"G02"}');
+ after_doc:=public.events_read(e)#>'{boards,fgd,draft,members}';
+ assert (select count(*) from jsonb_each(before_doc))=(select count(*) from jsonb_each(after_doc));
+ assert not exists(select from jsonb_each_text(before_doc) where
+   after_doc->>key is null or (value='G02' and after_doc->>key not in ('G01','G03'))
+   or (value<>'G02' and after_doc->>key<>value));
+ assert (select abs(count(*) filter(where value='G01')-count(*) filter(where value='G03')) from jsonb_each_text(after_doc))<=1;
+ perform pg_temp.act('board','{"mode":"fgd","op":"deleteAndDistribute","code":"A02"}');
+ assert (select count(*) from jsonb_each_text(public.events_read(e)#>'{boards,fgd,draft,members}') where value='A03')=
+   (select count(*) from jsonb_each_text(before_doc) where value like 'A%');
+ begin
+   perform pg_temp.act('board','{"mode":"fgd","op":"deleteAndDistribute","code":"A03"}');
+   raise exception 'last group accepted';
+ exception when raise_exception then assert sqlerrm like 'No other group%';end;
+end$$;
+rollback to delete_group;
 -- A new check-in must not block PIC edits or implicitly accept a stale roster.
 savepoint pic_setup;
 do $$
