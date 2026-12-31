@@ -103,7 +103,7 @@ function Move({
 }
 const poolNames = { A: 'A · APR and AR', G: 'G · GPN A and GPN B' }
 export function Grouping(props: GroupProps) {
-  const { event: e, mode, run, readonly } = props
+  const { event: e, mode, run, readonly, saving } = props
   const b = e.boards[mode],
     doc = b.draft ?? b.live
   const people = sortedPeople(e)
@@ -144,7 +144,11 @@ export function Grouping(props: GroupProps) {
       doc?.materials?.[c]?.caseStudy.trim() && doc.materials[c].questions.trim()
   )
   const assigned = !!doc && Object.keys(doc.members).length > 0
-  const available = people.filter((p) => p.staff && p[mode] && !doc?.pics[p.id])
+  const committee = people
+    .filter((p) => p.staff && p[mode])
+    .sort((a, b) => Number(b.here) - Number(a.here))
+  const available = committee.filter((p) => !doc?.pics[p.id])
+  const allocated = committee.filter((p) => doc?.pics[p.id])
   const poolSizes = pools.map(
     (k) => people.filter((p) => pool(mode, p) === k).length
   )
@@ -329,8 +333,18 @@ export function Grouping(props: GroupProps) {
                   >
                     Require PICs
                   </Check>
-                  {doc && !stale && (
-                    <Button variant='outline' onClick={() => edit('autoPics')}>
+                  {doc && (
+                    <Button
+                      variant='outline'
+                      disabled={
+                        saving ||
+                        !available.length ||
+                        !doc.codes.some(
+                          (code) => !Object.values(doc.pics).includes(code)
+                        )
+                      }
+                      onClick={() => edit('autoPics')}
+                    >
                       Fill empty PIC slots
                     </Button>
                   )}
@@ -437,8 +451,8 @@ export function Grouping(props: GroupProps) {
           )}
           {stale && (
             <p role='alert' className='rounded-md bg-muted p-3 text-sm'>
-              Attendance changed. Refresh the draft before continuing. Published
-              groups remain on the board.
+              Attendance changed. You can still edit PICs. Refresh the draft
+              before moving members or publishing.
             </p>
           )}
           {(!!unassigned.length || stale) && (
@@ -522,9 +536,10 @@ export function Grouping(props: GroupProps) {
                           <span>
                             PIC {p.name} {!p.here && '· Not checked in'}
                           </span>
-                          {!locked && !stale && (
+                          {!locked && (
                             <Button
                               size='icon'
+                              disabled={saving}
                               variant='ghost'
                               aria-label={'Remove ' + p.name}
                               onClick={() =>
@@ -541,18 +556,40 @@ export function Grouping(props: GroupProps) {
                         </div>
                       ))}
                       {!pics.length && <span>No PIC assigned</span>}
-                      {!locked && !stale && (
+                      {!locked && (
                         <div className='flex gap-1'>
                           <Pick
-                            className='flex-1'
+                            className='min-w-0 flex-1'
+                            disabled={
+                              saving ||
+                              !committee.some((p) => doc.pics[p.id] !== code)
+                            }
                             aria-label={'Select PIC ' + code}
                             value=''
-                            onChange={(x) =>
-                              edit('pic', { code, person: x.target.value })
-                            }
+                            onChange={(x) => {
+                              const person = x.target.value
+                              const from = doc.pics[person]
+                              edit(
+                                'pic',
+                                { code, person, from },
+                                from
+                                  ? 'Move ' +
+                                      e.people[person].name +
+                                      ' from ' +
+                                      displayCode(mode, from) +
+                                      ' to ' +
+                                      displayCode(mode, code) +
+                                      '?'
+                                  : undefined
+                              )
+                            }}
                           >
                             <option value='' disabled>
-                              Choose committee member
+                              {available.length
+                                ? 'Choose committee member'
+                                : allocated.some((p) => doc.pics[p.id] !== code)
+                                  ? 'Move an assigned PIC'
+                                  : 'No available committee'}
                             </option>
                             {available.map((p) => (
                               <option key={p.id} value={p.id}>
@@ -560,10 +597,23 @@ export function Grouping(props: GroupProps) {
                                 {!p.here && '(not checked in)'}
                               </option>
                             ))}
+                            {allocated.some((p) => doc.pics[p.id] !== code) && (
+                              <optgroup label='Move from another group'>
+                                {allocated
+                                  .filter((p) => doc.pics[p.id] !== code)
+                                  .map((p) => (
+                                    <option key={p.id} value={p.id}>
+                                      {displayCode(mode, doc.pics[p.id])} ·{' '}
+                                      {p.name} {!p.here && '(not checked in)'}
+                                    </option>
+                                  ))}
+                              </optgroup>
+                            )}
                           </Pick>
                           <Button
                             variant='ghost'
                             size='icon'
+                            disabled={saving}
                             title='Add from census'
                             aria-label={'Add PIC from census ' + code}
                             onClick={() => add(code)}

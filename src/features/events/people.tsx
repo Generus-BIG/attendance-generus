@@ -25,6 +25,7 @@ export function StaffPicker({
   close,
   person,
   pic,
+  saving,
 }: Panel & {
   close: () => void
   person?: Person
@@ -67,8 +68,18 @@ export function StaffPicker({
   }
   return (
     <Modal
-      title={person ? person.name : 'Add committee from census'}
-      desc='Assignments apply to this event only. Check-in status comes from Absensi.'
+      title={
+        person
+          ? person.name
+          : pic
+            ? 'Add PIC for ' + displayCode(pic.mode, pic.code)
+            : 'Add committee from census'
+      }
+      desc={
+        pic
+          ? 'Select one new committee member. Use the group dropdown for existing committee members.'
+          : 'Assignments apply to this event only. Check-in status comes from Absensi.'
+      }
       close={close}
     >
       {!person && (
@@ -88,7 +99,9 @@ export function StaffPicker({
                   key={p.id}
                   value={ids.includes(p.id) || !!event.people[p.id]?.staff}
                   disabled={event.people[p.id]?.staff}
-                  set={() => select(toggle(ids, p.id))}
+                  set={(checked) =>
+                    select(pic ? (checked ? [p.id] : []) : toggle(ids, p.id))
+                  }
                 >
                   {p.name} · {p.category?.value} · {p.origin?.value}{' '}
                   {event.people[p.id]?.staff && ' (committee)'}
@@ -118,7 +131,7 @@ export function StaffPicker({
           Available for Games
         </Check>
       </div>
-      <Button disabled={!ids.length} onClick={submit}>
+      <Button disabled={saving || !ids.length} onClick={submit}>
         {person
           ? 'Save'
           : pic

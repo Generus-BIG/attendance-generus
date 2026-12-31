@@ -305,6 +305,7 @@ function Detail({
     )
   const c = e.config
   const panel: Panel = {
+    saving: mutation.isPending,
     event: e,
     run,
     readonly: e.status === 'done' || e.status === 'archive' || query.isError,
