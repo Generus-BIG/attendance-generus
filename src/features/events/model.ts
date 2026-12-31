@@ -59,6 +59,7 @@ export type Person = {
   category: string | null
   origin: string | null
   gender: string | null
+  provisional?: boolean
   here: boolean
   staff: boolean
   blocked: boolean
@@ -139,6 +140,7 @@ export type ClockData = { timer: Timer | null; serverTime: number }
 export type EventData = Summary &
   ClockData & {
     people: Record<string, Person>
+    attendanceEntries?: number | null
     unresolved: number
     boards: Record<Mode, Board>
     eligible: Record<string, Record<string, string | null> | null>
