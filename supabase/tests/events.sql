@@ -39,6 +39,36 @@ reset role;
 create function pg_temp.act(a text,d jsonb) returns void language plpgsql as $$
 declare e uuid:=current_setting('test.event')::uuid;
 begin perform public.events_apply(e,(public.events_read(e)->>'revision')::bigint,gen_random_uuid(),a,d);end$$;
+-- Delete from either pool without renumbering, orphaning PICs or editing live groups.
+savepoint delete_group;
+do $$
+declare e uuid:=current_setting('test.event')::uuid;
+ who uuid:=md5('1')::uuid; v jsonb; published jsonb;
+begin
+ perform pg_temp.act('staff',jsonb_build_object('ids',jsonb_build_array(who)));
+ perform pg_temp.act('status','{"status":"open"}');
+ perform pg_temp.act('board','{"mode":"fgd","op":"generate","rules":{"A":2,"G":3}}');
+ perform pg_temp.act('board','{"mode":"fgd","op":"material","code":"G02","caseStudy":"Remove","questions":"Why?"}');
+ perform pg_temp.act('board','{"mode":"fgd","op":"material","code":"G03","caseStudy":"Keep","questions":"How?"}');
+ perform pg_temp.act('board',jsonb_build_object('mode','fgd','op','pic','person',who,'code','G02'));
+ perform pg_temp.act('board','{"mode":"fgd","op":"publish"}');
+ published:=public.events_read(e)#>'{boards,fgd,live}';
+ perform pg_temp.act('board','{"mode":"fgd","op":"deleteGroup","code":"G02"}');
+ perform pg_temp.act('board','{"mode":"fgd","op":"deleteGroup","code":"A01"}');
+ v:=public.events_read(e)#>'{boards,fgd,draft}';
+ assert v->'codes'='["A02","G01","G03"]' and v->'rules' @> '{"A":1,"G":2}';
+ assert not (v->'materials' ? 'G02') and v#>>'{materials,G03,caseStudy}'='Keep';
+ assert v->'pics'='{}' and not exists(select from jsonb_each_text(v->'members') where value in ('G02','A01'));
+ assert public.events_read(e)#>'{boards,fgd,live}'=published;
+ assert public.events_read(e)#>>array['people',who::text,'staff']='true';
+ perform pg_temp.act('board','{"mode":"fgd","op":"refresh"}');
+ perform pg_temp.act('board','{"mode":"fgd","op":"generate","rules":{"A":1,"G":2}}');
+ assert public.events_read(e)#>'{boards,fgd,draft,codes}'=v->'codes';
+ perform pg_temp.act('board','{"mode":"fgd","op":"deleteGroup","code":"A02"}');
+ perform pg_temp.act('board','{"mode":"fgd","op":"plan","pool":"A","rules":{"A":1,"G":2}}');
+ assert public.events_read(e)#>'{boards,fgd,draft,codes}'='["A01","G01","G03"]';
+end$$;
+rollback to delete_group;
 -- A new check-in must not block PIC edits or implicitly accept a stale roster.
 savepoint pic_setup;
 do $$
