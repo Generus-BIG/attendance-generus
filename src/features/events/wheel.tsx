@@ -50,12 +50,11 @@ function Spin({
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const result = wheel?.results?.find((r) => r.latest)
-  const names = wheel?.labels?.slice() ?? preview.slice(0, 24)
-  if (result) {
-    const i = names.indexOf(result.label)
-    if (i > 0) names[i] = names[0]
-    names[0] = result.label
-  }
+  const names = wheel?.labels ?? preview
+  const winner = result ? names.indexOf(result.label) : -1
+  // Older servers may still send a sample without the winner.
+  const segments = result && winner < 0 ? [result.label, ...names] : names
+  const rotation = winner > 0 ? (-360 * winner) / names.length : 0
   const [timing] = useState(() => {
     const ms = Math.min(30, Math.max(2, visual.seconds ?? 8)) * 1000
     const offset =
@@ -64,7 +63,7 @@ function Spin({
         : 0
     const spin =
       result &&
-      names.length > 1 &&
+      segments.length > 1 &&
       offset < ms &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches
     return { ms, offset, spin }
@@ -78,7 +77,10 @@ function Spin({
       return
     }
     const anim = node.animate(
-      [{ transform: 'rotate(-3190deg)' }, { transform: 'rotate(0deg)' }],
+      [
+        { transform: 'rotate(' + (-3240 - rotation) + 'deg)' },
+        { transform: 'rotate(0deg)' },
+      ],
       { duration: timing.ms, easing: 'cubic-bezier(.12,.56,.16,1)' }
     )
     anim.currentTime = timing.offset
@@ -115,7 +117,7 @@ function Spin({
       anim.cancel()
       clearInterval(ticks)
     }
-  }, [timing, visual.sound, visual.fanfare, visual.confetti])
+  }, [rotation, timing, visual.sound, visual.fanfare, visual.confetti])
 
   const results = done ? (wheel?.results ?? []) : []
   return (
@@ -131,14 +133,19 @@ function Spin({
         <div className='draw-face'>
           <div className='draw-disc'>
             <div ref={ref} className='size-full'>
-              <Face
-                names={
-                  names.length > 1
-                    ? names
-                    : Array.from({ length: 12 }, () => names[0] ?? '✦')
-                }
-              />
+              <div
+                className='size-full'
+                style={{ transform: 'rotate(' + rotation + 'deg)' }}
+              >
+                <Face names={segments} />
+              </div>
             </div>
+            <span
+              className='pointer-events-none absolute inset-0 grid place-items-center text-[4cqi] font-bold text-white tabular-nums'
+              aria-label={segments.length + ' participants'}
+            >
+              {segments.length}
+            </span>
             <Pointer />
           </div>
         </div>
