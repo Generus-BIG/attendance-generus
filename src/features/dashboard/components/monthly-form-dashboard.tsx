@@ -248,15 +248,16 @@ export function MonthlyFormDashboard({
 
       {sections.followUp && (
         <FollowUpTable
+          shared={readOnly}
           recap={data}
           isLoading={isLoading}
           month={month}
-          q={readOnly ? undefined : q}
-          fGroup={readOnly ? undefined : fGroup}
-          fCategory={readOnly ? undefined : fCategory}
-          onQChange={readOnly ? () => undefined : onQChange}
-          onFGroupChange={readOnly ? () => undefined : onFGroupChange}
-          onFCategoryChange={readOnly ? () => undefined : onFCategoryChange}
+          q={q}
+          fGroup={fGroup}
+          fCategory={fCategory}
+          onQChange={onQChange}
+          onFGroupChange={onFGroupChange}
+          onFCategoryChange={onFCategoryChange}
         />
       )}
 

@@ -19,6 +19,7 @@ function entry(i, form_id = 'bakmi', day = 1) {
   return {
     form_id,
     participant_id: String(i),
+    participant_name: 'Peserta ' + i,
     category_value: census[i].category,
     group_value: 'Limo',
     gender_value: 'L',
@@ -94,4 +95,48 @@ test('follow-up lists eligible absentees, preserves izin and counts attendance o
       .length,
     3
   )
+})
+
+test('shared follow-up excludes full attendance and supports mixed statuses across eligible dates', async () => {
+  const { followUpStatuses, statusOptions } = await vite.ssrLoadModule(
+    '/src/features/dashboard/utils/follow-up-status.ts'
+  )
+  assert.deepEqual(
+    statusOptions.map((o) => o.value),
+    ['Alpa', 'Izin']
+  )
+  const statuses = (hadirCount, izinCount, eligibleMeetings) =>
+    followUpStatuses({ hadirCount, izinCount, eligibleMeetings }, 3)
+  assert.deepEqual(statuses(1, 0, 1), [])
+  assert.deepEqual(statuses(0, 1, 1), ['Izin'])
+  assert.deepEqual(statuses(0, 0, 1), ['Alpa'])
+  assert.deepEqual(statuses(1, 1, 3), ['Alpa', 'Izin'])
+})
+
+test('shared follow-up renders only Izin and Alpa while the internal table retains all participants', async () => {
+  const { createElement } = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { FollowUpTable } = await vite.ssrLoadModule(
+    '/src/features/dashboard/components/follow-up-table.tsx'
+  )
+  const roster = census.map((p) => ({ ...p, name: 'Peserta ' + p.id }))
+  const recap = aggregateMonthlyRecap(
+    [entry(0), { ...entry(1), status: 'IZIN' }],
+    new Date(),
+    roster,
+    { forms: forms.slice(0, 1) }
+  )
+  const render = (shared) =>
+    renderToStaticMarkup(
+      createElement(FollowUpTable, { shared, recap, month: new Date() })
+    )
+  const html = render(true)
+  assert.doesNotMatch(html, /Peserta 0/)
+  assert.match(html, /Peserta 1/)
+  assert.match(html, /Peserta 2/)
+  assert.match(html, />Alpa</)
+  assert.match(html, />Izin</)
+  assert.match(html, /Status/)
+  assert.match(html, /Kelompok/)
+  assert.match(render(false), /Peserta 0/)
 })

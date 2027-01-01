@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   flexRender,
   getCoreRowModel,
@@ -31,9 +31,11 @@ import {
   DataTableFacetedFilter,
 } from '@/components/data-table'
 import type { MonthlyFormRecap, ParticipantMonthlyRecap } from '../types'
+import { followUpStatuses, statusOptions } from '../utils/follow-up-status'
 import { RateBarCell } from './rate-bar-cell'
 
 type Props = {
+  shared?: boolean
   recap: MonthlyFormRecap | undefined
   isLoading: boolean
   month: Date
@@ -46,6 +48,7 @@ type Props = {
 }
 
 export function FollowUpTable({
+  shared = false,
   recap,
   isLoading,
   month,
@@ -58,15 +61,23 @@ export function FollowUpTable({
 }: Props) {
   const totalMeetings = recap?.totals.totalMeetings ?? 0
 
+  const [sharedFilters, setSharedFilters] = useState<ColumnFiltersState>([])
+  const participants = useMemo(() => {
+    const rows = recap?.participants ?? []
+    return shared
+      ? rows.filter((p) => followUpStatuses(p, totalMeetings).length > 0)
+      : rows
+  }, [recap, shared, totalMeetings])
+
   const { groupOptions, categoryOptions } = useMemo(() => {
-    if (!recap?.participants.length) {
+    if (!participants.length) {
       return { groupOptions: [], categoryOptions: [] }
     }
 
     const groups = new Set<string>()
     const categories = new Set<string>()
 
-    for (const p of recap.participants) {
+    for (const p of participants) {
       if (p.participantGroup) groups.add(p.participantGroup)
       if (p.participantCategory) categories.add(p.participantCategory)
     }
@@ -79,7 +90,7 @@ export function FollowUpTable({
         .sort()
         .map((c) => ({ label: c, value: c })),
     }
-  }, [recap?.participants])
+  }, [participants])
 
   const columns = useMemo<ColumnDef<ParticipantMonthlyRecap>[]>(
     () => [
@@ -115,6 +126,29 @@ export function FollowUpTable({
         ),
         filterFn: (row, id, value) => {
           return (value as string[]).includes(row.getValue(id))
+        },
+      },
+      {
+        id: 'status',
+        accessorFn: (p) => followUpStatuses(p, totalMeetings),
+        filterFn: (row, id, values: string[]) =>
+          row.getValue<string[]>(id).some((status) => values.includes(status)),
+        header: 'Status',
+        cell: ({ row }) => {
+          const p = row.original
+          const alpa = (p.eligibleMeetings ?? totalMeetings) - p.totalCount
+          return (
+            <div className='flex flex-wrap gap-2 font-medium'>
+              {alpa > 0 && (
+                <span className='text-destructive'>
+                  Alpa{alpa > 1 ? ' ×' + alpa : ''}
+                </span>
+              )}
+              {p.izinCount > 0 && (
+                <span>Izin{p.izinCount > 1 ? ' ×' + p.izinCount : ''}</span>
+              )}
+            </div>
+          )
         },
       },
       {
@@ -179,17 +213,24 @@ export function FollowUpTable({
   }
 
   const table = useReactTable({
-    data: recap?.participants ?? [],
+    data: participants,
     columns,
     state: {
-      columnFilters,
+      columnFilters: shared ? sharedFilters : columnFilters,
+      columnVisibility: {
+        status: shared,
+        hadirCount: !shared,
+        attendanceRate: !shared,
+      },
     },
     initialState: {
       pagination: {
         pageSize: 10,
       },
     },
-    onColumnFiltersChange: handleColumnFiltersChange,
+    onColumnFiltersChange: shared
+      ? setSharedFilters
+      : handleColumnFiltersChange,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
@@ -222,7 +263,7 @@ export function FollowUpTable({
     )
   }
 
-  if (!recap?.participants.length) {
+  if (!participants.length) {
     return (
       <Card data-print-card>
         <CardHeader>
@@ -233,7 +274,9 @@ export function FollowUpTable({
         </CardHeader>
         <CardContent>
           <div className='flex h-32 items-center justify-center text-sm text-muted-foreground'>
-            Belum ada data peserta bulan ini.
+            {shared
+              ? 'Tidak ada peserta yang izin atau alpa.'
+              : 'Belum ada data peserta bulan ini.'}
           </div>
         </CardContent>
       </Card>
@@ -245,8 +288,9 @@ export function FollowUpTable({
       <CardHeader>
         <CardTitle>Tindak Lanjut Peserta</CardTitle>
         <CardDescription className='text-pretty'>
-          Daftar peserta dengan rincian kehadiran bulan ini. Filter dan cari
-          untuk fokus pada peserta yang perlu ditindaklanjuti.
+          {shared
+            ? 'Peserta yang izin atau alpa pada pertemuan yang dipilih.'
+            : 'Daftar peserta dengan rincian kehadiran bulan ini.'}
         </CardDescription>
       </CardHeader>
       <CardContent className='space-y-4'>
@@ -267,6 +311,13 @@ export function FollowUpTable({
             className='h-9 w-full sm:max-w-xs'
             aria-label='Cari nama peserta'
           />
+          {shared && (
+            <DataTableFacetedFilter
+              column={table.getColumn('status')}
+              title='Status'
+              options={statusOptions}
+            />
+          )}
           {groupOptions.length > 0 && (
             <DataTableFacetedFilter
               column={table.getColumn('participantGroup')}
@@ -319,7 +370,7 @@ export function FollowUpTable({
               ) : (
                 <TableRow>
                   <TableCell
-                    colSpan={columns.length}
+                    colSpan={table.getVisibleLeafColumns().length}
                     className='h-24 text-center'
                   >
                     Tidak ada data yang sesuai filter.
