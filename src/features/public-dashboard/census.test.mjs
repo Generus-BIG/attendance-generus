@@ -106,13 +106,11 @@ test('a late check-in on another date does not mark the entire census Alpa', asy
     id: String(i),
     name: 'Peserta ' + i,
   }))
-  const records = roster
-    .slice(0, 139)
-    .map((p, i) => ({
-      ...entry(0, 'bakmi', i === 138 ? 2 : 1),
-      participant_id: p.id,
-      status: i < 20 ? 'IZIN' : 'HADIR',
-    }))
+  const records = roster.slice(0, 139).map((p, i) => ({
+    ...entry(0, 'bakmi', i === 138 ? 2 : 1),
+    participant_id: p.id,
+    status: i < 20 ? 'IZIN' : 'HADIR',
+  }))
   const recap = aggregateMonthlyRecap(records, new Date(), roster, {
     forms: forms.slice(0, 1),
   })
@@ -130,7 +128,15 @@ test('shared follow-up renders only Izin and Alpa while the internal table retai
   )
   const roster = census.map((p) => ({ ...p, name: 'Peserta ' + p.id }))
   const recap = aggregateMonthlyRecap(
-    [entry(0), { ...entry(1), status: 'IZIN' }],
+    [
+      entry(0),
+      {
+        ...entry(1),
+        status: 'IZIN',
+        permission_reason: 'Kerja',
+        permission_description: 'Shift malam',
+      },
+    ],
     new Date(),
     roster,
     { forms: forms.slice(0, 1) }
@@ -141,11 +147,51 @@ test('shared follow-up renders only Izin and Alpa while the internal table retai
     )
   const html = render(true)
   assert.doesNotMatch(html, /Peserta 0/)
-  assert.match(html, /Peserta 1/)
+  assert.doesNotMatch(html, /Peserta 1(?:(?!<\/td>)[\s\S])*Shift malam/)
+  assert.match(html, />Izin<(?:(?!<\/td>)[\s\S])*Kerja · Shift malam/)
+  assert.doesNotMatch(render(false), /Shift malam/)
   assert.match(html, /Peserta 2/)
   assert.match(html, />Alpa</)
   assert.match(html, />Izin</)
   assert.match(html, /Status/)
   assert.match(html, /Kelompok/)
   assert.match(render(false), /Peserta 0/)
+})
+
+test('fixed event KPIs and donut count one census across midnight and ignore duplicates', async () => {
+  const { withEventDates } = await vite.ssrLoadModule(
+    '/src/features/public-dashboard/services.ts'
+  )
+  const roster = Array.from({ length: 224 }, (_, i) => ({
+    ...census[0],
+    id: String(i),
+    name: 'P' + i,
+  }))
+  const records = roster
+    .slice(0, 139)
+    .map((p, i) => ({
+      ...entry(0),
+      participant_id: p.id,
+      status: i < 20 ? 'IZIN' : 'HADIR',
+      timestamp: i === 138 ? '2027-01-01T00:00:00Z' : '2026-12-31T16:00:00Z',
+    }))
+  records.push({ ...records[20], status: 'IZIN' }, records[21])
+  const dated = withEventDates(records)
+  assert.equal(dated[138].timestamp, records[138].timestamp)
+  const options = { forms: forms.slice(0, 1) }
+  const recap = aggregateMonthlyRecap(dated, new Date(), roster, options)
+  assert.equal(recap.totals.totalMeetings, 1)
+  assert.equal(recap.meetings[0].date, '2026-12-31')
+  assert.equal(recap.totals.attendanceRate, 119 / 224)
+  assert.equal(recap.totals.izinRate, 20 / 224)
+  assert.equal(recap.byAbsenceReason.find((r) => r.reason === 'Alpa').count, 85)
+  assert.equal(
+    recap.byAbsenceReason.reduce((n, r) => n + r.count, 0),
+    224
+  )
+  assert.equal(
+    aggregateMonthlyRecap(records, new Date(), roster, options).totals
+      .totalMeetings,
+    2
+  )
 })

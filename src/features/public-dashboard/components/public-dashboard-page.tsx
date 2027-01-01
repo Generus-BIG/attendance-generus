@@ -35,7 +35,7 @@ function getMeetingsFromRecords(records: AttendanceRecord[]): MeetingRecap[] {
   >()
   for (const r of records) {
     if (r.is_pending) continue
-    const dateKey = format(new Date(r.timestamp), 'yyyy-MM-dd')
+    const dateKey = r.meetingDate ?? format(new Date(r.timestamp), 'yyyy-MM-dd')
     const existing = byDate.get(dateKey)
     if (existing) {
       if (r.status === 'HADIR') existing.hadir++
@@ -73,7 +73,9 @@ function formatFormsMeta(
   const attendanceDates = records
     .reduce<Date[]>((dates, record) => {
       if (record.is_pending || !record.timestamp) return dates
-      const date = new Date(record.timestamp)
+      const date = record.meetingDate
+        ? parseISO(record.meetingDate)
+        : new Date(record.timestamp)
       if (!Number.isNaN(date.getTime())) dates.push(date)
       return dates
     }, [])
@@ -85,7 +87,7 @@ function formatFormsMeta(
   const last = attendanceDates[attendanceDates.length - 1]
   if (!first || !last) return `${formLabel} · Belum ada absensi`
 
-  if (first.getTime() === last.getTime()) {
+  if (format(first, 'yyyy-MM-dd') === format(last, 'yyyy-MM-dd')) {
     return `${formLabel} · ${format(first, 'd MMMM yyyy', { locale })}`
   }
 
@@ -454,7 +456,15 @@ export function PublicDashboardPage({
               : (selectedRecap ?? data.recap)
                 ? data.forms.flatMap((f) =>
                     !selectedFormId || f.id === selectedFormId
-                      ? [{ id: f.id, date: f.date, title: f.title }]
+                      ? [
+                          {
+                            id: f.id,
+                            date:
+                              selectedRecords.find((r) => r.form_id === f.id)
+                                ?.meetingDate ?? f.date,
+                            title: f.title,
+                          },
+                        ]
                       : []
                   )
                 : undefined

@@ -23,6 +23,7 @@ export type AttendanceRecord = {
   form_id: string
   participant_id: string | null
   status: AttendanceStatus
+  meetingDate?: string
   timestamp: string
   is_pending: boolean
   temp_name: string | null
@@ -32,6 +33,7 @@ export type AttendanceRecord = {
   group_value: string | null
   gender_value: 'L' | 'P' | null
   permission_reason: PermissionReason | null
+  permission_description?: string | null
   /** Khusus participants attend privately; excluded from all rate aggregates. */
   is_khusus?: boolean
 }
@@ -85,6 +87,7 @@ export type GroupGenderBreakdownRow = {
 export type ParticipantMonthlyRecap = {
   participantId: string
   participantName: string
+  izinNotes?: string[]
   participantGroup: string | null
   participantCategory: string | null
   hadirCount: number

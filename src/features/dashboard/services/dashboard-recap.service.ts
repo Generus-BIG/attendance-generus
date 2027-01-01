@@ -388,7 +388,8 @@ export function aggregateMonthlyRecap(
   if (options.forms) {
     const submitted = new Map<string, number>()
     for (const record of eligibleRecords) {
-      const date = format(new Date(record.timestamp), 'yyyy-MM-dd')
+      const date =
+        record.meetingDate ?? format(new Date(record.timestamp), 'yyyy-MM-dd')
       for (const category of scopes.get(record.form_id) ?? []) {
         const dates = datesByCategory.get(category) ?? new Set<string>()
         dates.add(date)
@@ -469,7 +470,8 @@ export function aggregateMonthlyRecap(
   // Group by date (YYYY-MM-DD)
   const byDate = new Map<string, AttendanceRecord[]>()
   for (const rec of records) {
-    const dateKey = format(new Date(rec.timestamp), 'yyyy-MM-dd')
+    const dateKey =
+      rec.meetingDate ?? format(new Date(rec.timestamp), 'yyyy-MM-dd')
     if (!byDate.has(dateKey)) {
       byDate.set(dateKey, [])
     }
@@ -506,6 +508,7 @@ export function aggregateMonthlyRecap(
       name: string
       group: string | null
       category: string | null
+      izinNotes?: string[]
       hadir: number
       izin: number
     }
@@ -535,6 +538,20 @@ export function aggregateMonthlyRecap(
       p.hadir++
     } else {
       p.izin++
+      if (options.forms) {
+        const reason = rec.permission_reason?.trim()
+        const description = rec.permission_description?.trim()
+        const note =
+          [reason, description !== reason ? description : null]
+            .filter(Boolean)
+            .join(' · ') || 'Tanpa keterangan'
+        p.izinNotes ??= []
+        p.izinNotes.push(
+          totalMeetings > 1
+            ? format(new Date(rec.timestamp), 'dd/MM') + ' · ' + note
+            : note
+        )
+      }
     }
   }
 
@@ -561,6 +578,7 @@ export function aggregateMonthlyRecap(
       participantId: id,
       eligibleMeetings,
       participantName: data.name,
+      izinNotes: data.izinNotes,
       participantGroup: data.group,
       participantCategory: data.category,
       hadirCount: data.hadir,

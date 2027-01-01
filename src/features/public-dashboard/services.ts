@@ -30,6 +30,31 @@ type RpcPayload = {
   censusParticipants?: CensusParticipant[]
 }
 
+// Fixed event forms may be created early and receive late check-ins. Use the
+// busiest Jakarta day per form for the calendar, retaining actual log times.
+export function withEventDates(records: PublicDashboardRecord[]) {
+  const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' })
+  const counts = new Map<string, Map<string, number>>()
+  const dates = new Map<string, string>()
+  for (const record of records) {
+    if (record.is_pending || record.is_khusus) continue
+    const id = record.form_id
+    const date = day.format(new Date(record.timestamp))
+    const days = counts.get(id) ?? new Map<string, number>()
+    counts.set(id, days)
+    const count = (days.get(date) ?? 0) + 1
+    days.set(date, count)
+    const best = dates.get(id)
+    const max = best ? (days.get(best) ?? 0) : 0
+    if (!best || count > max || (count === max && date < best))
+      dates.set(id, date)
+  }
+  return records.map((record) => ({
+    ...record,
+    meetingDate: dates.get(record.form_id),
+  }))
+}
+
 export async function fetchPublicDashboardPayload(
   token: string,
   monthKey: string
@@ -50,10 +75,12 @@ export async function fetchPublicDashboardPayload(
     ...DEFAULT_PUBLIC_DASHBOARD_SECTIONS,
     ...(payload.share.visibleSections ?? {}),
   }
-  const records = payload.records ?? []
+  const rawRecords = payload.records ?? []
   const censusParticipants = payload.censusParticipants ?? []
   const forms = payload.forms ?? []
   const displayMode = payload.share.displayMode ?? 'monthly'
+  const records =
+    displayMode === 'forms' ? withEventDates(rawRecords) : rawRecords
   const recap = aggregateMonthlyRecap(
     records,
     parseISO(`${monthKey}-01`),
