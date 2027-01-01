@@ -122,7 +122,15 @@ export function FollowUpTable({
         header: () => <div className='text-center'>Kehadiran</div>,
         cell: ({ row }) => (
           <div className='text-center text-sm tabular-nums'>
-            {row.original.hadirCount}/{totalMeetings}
+            {row.original.hadirCount}/
+            {row.original.eligibleMeetings ?? totalMeetings}
+            {row.original.totalCount === 0 ? (
+              <span className='ms-2 font-medium text-destructive'>Alpa</span>
+            ) : row.original.izinCount > 0 ? (
+              <span className='ms-2 text-muted-foreground'>
+                {row.original.izinCount} izin
+              </span>
+            ) : null}
           </div>
         ),
       },

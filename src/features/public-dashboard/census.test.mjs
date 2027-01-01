@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createViteTestServer } from '../../../scripts/vite-test-server.mjs'
+
+const vite = await createViteTestServer()
+test.after(() => vite.close())
+const { aggregateMonthlyRecap } = await vite.ssrLoadModule(
+  '/src/features/dashboard/services/dashboard-recap.service.ts'
+)
+
+const census = ['APR', 'AR', 'GPN A', 'GPN B', 'Paud', 'ACR'].map(
+  (category, i) => ({ id: String(i), category, group: 'Limo', gender: 'L' })
+)
+const forms = [
+  { id: 'bakmi', categories: ['APR', 'AR', 'GPN A', 'GPN B'] },
+  { id: 'other', categories: ['ACR'] },
+]
+function entry(i, form_id = 'bakmi', day = 1) {
+  return {
+    form_id,
+    participant_id: String(i),
+    category_value: census[i].category,
+    group_value: 'Limo',
+    gender_value: 'L',
+    status: 'HADIR',
+    timestamp: new Date(2026, 11, day, 12).toISOString(),
+  }
+}
+test('a shared form counts only its census categories even when some have no submissions', () => {
+  const recap = aggregateMonthlyRecap(
+    [entry(0), entry(2), entry(4), { ...entry(1), status: 'IZIN' }],
+    new Date(),
+    census,
+    { forms: forms.slice(0, 1) }
+  )
+  assert.equal(recap.totals.totalCensus, 4)
+  assert.equal(recap.totals.attendanceRate, 0.5)
+  assert.equal(recap.totals.izinRate, 0.25)
+  assert.deepEqual(
+    recap.byCategory.map((r) => r.category).sort(),
+    forms[0].categories.slice().sort()
+  )
+})
+test('each date uses the union of its forms and weights only eligible meetings', () => {
+  const recap = aggregateMonthlyRecap(
+    [entry(0), entry(5, 'other', 1), entry(5, 'other', 2)],
+    new Date(),
+    census,
+    { forms }
+  )
+  assert.deepEqual(
+    recap.meetings.map((m) => m.eligibleCensus),
+    [5, 1]
+  )
+  assert.equal(recap.totals.attendanceRate, 3 / 6)
+  assert.equal(
+    recap.byCategory.find((r) => r.category === 'APR').percentage,
+    100
+  )
+  assert.equal(recap.byGroupGender[0].percentage, 50)
+  assert.equal(recap.byGender[0].percentage, 50)
+})
+
+test('follow-up lists eligible absentees, preserves izin and counts attendance once', () => {
+  const roster = census.map((p) => ({ ...p, name: 'Peserta ' + p.id }))
+  const records = [
+    entry(0),
+    entry(0),
+    { ...entry(1), status: 'IZIN' },
+    { ...entry(2), status: 'IZIN' },
+    entry(2),
+  ]
+  const options = { forms: forms.slice(0, 1) }
+  const recap = aggregateMonthlyRecap(records, new Date(), roster, options)
+  assert.equal(recap.totals.totalHadir, 2)
+  assert.equal(recap.totals.totalIzin, 1)
+  assert.equal(recap.participants.length, 4)
+  assert.equal(
+    recap.participants.find((p) => p.participantId === '1').izinCount,
+    1
+  )
+  assert.deepEqual(
+    recap.participants
+      .filter((p) => p.totalCount === 0)
+      .map((p) => p.participantId),
+    ['3']
+  )
+  assert.equal(
+    aggregateMonthlyRecap([], new Date(), roster, options).participants.length,
+    0
+  )
+  assert.equal(
+    aggregateMonthlyRecap(records, new Date(), census, options).participants
+      .length,
+    3
+  )
+})

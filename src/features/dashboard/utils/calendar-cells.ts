@@ -61,8 +61,9 @@ export function buildCalendarCells(params: {
 
     let ratePct: number | null = null
     let tier: DayCell['tier'] = 0
-    if (meeting && totalCensus > 0) {
-      ratePct = (meeting.hadir / totalCensus) * 100
+    const eligible = meeting?.eligibleCensus ?? totalCensus
+    if (meeting && eligible > 0) {
+      ratePct = (meeting.hadir / eligible) * 100
       tier = tierFor(ratePct)
     }
 

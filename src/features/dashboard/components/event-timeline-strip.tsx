@@ -52,15 +52,15 @@ export function EventTimelineStrip({
       .map((meeting) => {
         const date = parseISO(meeting.date)
         const month = format(date, 'yyyy-MM')
-        const ratePct =
-          totalCensus > 0 ? (meeting.hadir / totalCensus) * 100 : 0
+        const eligible = meeting.eligibleCensus ?? totalCensus
+        const ratePct = eligible > 0 ? (meeting.hadir / eligible) * 100 : 0
         return {
           date: meeting.date,
           month,
           dayNumber: format(date, 'd'),
           monthShort: format(date, 'MMM', { locale: idLocale }),
           meeting,
-          tier: totalCensus > 0 ? tierFor(ratePct) : (0 as const),
+          tier: eligible > 0 ? tierFor(ratePct) : (0 as const),
           formTitle: formByDate.get(meeting.date) ?? null,
           ratePct,
         }

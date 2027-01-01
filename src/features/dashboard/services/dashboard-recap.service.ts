@@ -175,7 +175,8 @@ export async function fetchMonthlyAttendance({
 function computeCategoryBreakdown(
   records: AttendanceRecord[],
   census: CensusParticipant[],
-  totalMeetings: number
+  totalMeetings: number,
+  opportunities: (category: string | null) => number = () => totalMeetings
 ): CategoryBreakdownRow[] {
   const censusByCategory = new Map<string, number>()
   for (const p of census) {
@@ -202,7 +203,7 @@ function computeCategoryBreakdown(
   for (const category of allCategories) {
     const hadirCount = hadirByCategory.get(category) ?? 0
     const totalSensus = censusByCategory.get(category) ?? 0
-    const denom = totalSensus * totalMeetings
+    const denom = totalSensus * opportunities(category)
     const percentage = denom > 0 ? (hadirCount / denom) * 100 : 0
     rows.push({ category, hadirCount, totalSensus, percentage })
   }
@@ -214,7 +215,8 @@ function computeCategoryBreakdown(
 function computeGenderBreakdown(
   records: AttendanceRecord[],
   census: CensusParticipant[],
-  totalMeetings: number
+  totalMeetings: number,
+  opportunities: (category: string | null) => number = () => totalMeetings
 ): GenderBreakdownRow[] {
   const censusByGender = { L: 0, P: 0, Unknown: 0 }
   for (const p of census) {
@@ -238,7 +240,12 @@ function computeGenderBreakdown(
     if (gender === 'Unknown' && hadirCount === 0 && totalSensus === 0) {
       return rows
     }
-    const denom = totalSensus * totalMeetings
+    const denom = census.reduce(
+      (sum, p) =>
+        sum +
+        ((p.gender ?? 'Unknown') === gender ? opportunities(p.category) : 0),
+      0
+    )
     rows.push({
       gender,
       hadirCount,
@@ -251,8 +258,7 @@ function computeGenderBreakdown(
 
 function computeAbsenceReasonBreakdown(
   records: AttendanceRecord[],
-  totalCensus: number,
-  totalMeetings: number
+  expectedSlots: number
 ): AbsenceReasonBreakdownRow[] {
   const counts = { Sakit: 0, Kerja: 0, Lainnya: 0 }
   let totalIzin = 0
@@ -272,7 +278,6 @@ function computeAbsenceReasonBreakdown(
     }
   }
 
-  const expectedSlots = totalCensus * totalMeetings
   const filledSlots = totalHadir + totalIzin
   const alpa = Math.max(0, expectedSlots - filledSlots)
 
@@ -299,9 +304,11 @@ function computeAbsenceReasonBreakdown(
 function computeByGroupGender(
   records: AttendanceRecord[],
   census: CensusParticipant[],
-  totalMeetings: number
+  totalMeetings: number,
+  opportunities: (category: string | null) => number = () => totalMeetings
 ): GroupGenderBreakdownRow[] {
   type Bucket = {
+    slots: number
     censusL: number
     censusP: number
     hadirL: number
@@ -312,7 +319,7 @@ function computeByGroupGender(
   const ensure = (group: string): Bucket => {
     let b = byGroup.get(group)
     if (!b) {
-      b = { censusL: 0, censusP: 0, hadirL: 0, hadirP: 0 }
+      b = { slots: 0, censusL: 0, censusP: 0, hadirL: 0, hadirP: 0 }
       byGroup.set(group, b)
     }
     return b
@@ -321,6 +328,7 @@ function computeByGroupGender(
   for (const p of census) {
     const group = p.group?.trim() || 'Unknown'
     const b = ensure(group)
+    if (p.gender) b.slots += opportunities(p.category)
     if (p.gender === 'L') b.censusL++
     else if (p.gender === 'P') b.censusP++
   }
@@ -337,7 +345,7 @@ function computeByGroupGender(
   for (const [group, b] of byGroup) {
     const censusTotal = b.censusL + b.censusP
     const hadirTotal = b.hadirL + b.hadirP
-    const denom = censusTotal * totalMeetings
+    const denom = b.slots
     const percentage = denom > 0 ? (hadirTotal / denom) * 100 : 0
     rows.push({
       group,
@@ -358,12 +366,57 @@ function computeByGroupGender(
 export function aggregateMonthlyRecap(
   rawRecords: AttendanceRecord[],
   month: Date,
-  censusParticipants: CensusParticipant[] = [],
-  options: { totalMeetings?: number } = {}
+  allCensus: CensusParticipant[] = [],
+  options: {
+    totalMeetings?: number
+    forms?: { id: string; categories: string[] }[]
+  } = {}
 ): MonthlyFormRecap {
   const monthKey = format(month, 'yyyy-MM')
   // Khusus attendance is private: never counted toward any rate or total.
-  const records = rawRecords.filter((record) => !record.is_khusus)
+  const scopes = new Map(options.forms?.map((f) => [f.id, f.categories]))
+  const eligibleRecords = rawRecords.filter(
+    (record) =>
+      !record.is_khusus &&
+      (!options.forms ||
+        scopes.get(record.form_id)?.includes(record.category_value ?? '') ===
+          true)
+  )
+  // A meeting is one date. Overlapping forms on that date share one census.
+  const records: AttendanceRecord[] = []
+  const datesByCategory = new Map<string, Set<string>>()
+  if (options.forms) {
+    const submitted = new Map<string, number>()
+    for (const record of eligibleRecords) {
+      const date = format(new Date(record.timestamp), 'yyyy-MM-dd')
+      for (const category of scopes.get(record.form_id) ?? []) {
+        const dates = datesByCategory.get(category) ?? new Set<string>()
+        dates.add(date)
+        datesByCategory.set(category, dates)
+      }
+      // Preserve the raw activity log. Count a participant once per date,
+      // preferring actual attendance over a permission submission.
+      if (record.participant_id) {
+        const key = date + ':' + record.participant_id
+        const index = submitted.get(key)
+        if (index !== undefined) {
+          if (record.status === 'HADIR') records[index] = record
+          continue
+        }
+        submitted.set(key, records.length)
+      }
+      records.push(record)
+    }
+    if (!records.length)
+      for (const form of options.forms)
+        for (const category of form.categories)
+          datesByCategory.set(category, new Set())
+  } else {
+    for (const record of eligibleRecords) records.push(record)
+  }
+  const censusParticipants = options.forms
+    ? allCensus.filter((p) => datesByCategory.has(p.category ?? ''))
+    : allCensus
   const totalCensus = censusParticipants.length
   const censusByGroup: Record<string, number> = {}
 
@@ -393,8 +446,7 @@ export function aggregateMonthlyRecap(
       byGender: computeGenderBreakdown([], censusParticipants, totalMeetings),
       byAbsenceReason: computeAbsenceReasonBreakdown(
         [],
-        totalCensus,
-        totalMeetings
+        totalCensus * totalMeetings
       ),
       byGroupGender: computeByGroupGender(
         [],
@@ -431,6 +483,11 @@ export function aggregateMonthlyRecap(
     const izin = recs.filter((r) => r.status === 'IZIN').length
     meetings.push({
       date,
+      eligibleCensus: options.forms
+        ? censusParticipants.filter((p) =>
+            datesByCategory.get(p.category ?? '')?.has(date)
+          ).length
+        : undefined,
       hadir,
       izin,
       totalSubmissions: recs.length,
@@ -440,6 +497,8 @@ export function aggregateMonthlyRecap(
 
   const totalMeetings = options.totalMeetings ?? meetings.length
 
+  const opportunities = (category: string | null) =>
+    datesByCategory.get(category ?? '')?.size ?? totalMeetings
   // Group by participant
   const byParticipant = new Map<
     string,
@@ -479,12 +538,28 @@ export function aggregateMonthlyRecap(
     }
   }
 
+  // Only named census entries are available when the share permits follow-up.
+  if (options.forms && totalMeetings > 0) {
+    for (const p of censusParticipants) {
+      if (!p.name || byParticipant.has(p.id)) continue
+      byParticipant.set(p.id, {
+        name: p.name,
+        group: p.group,
+        category: p.category,
+        hadir: 0,
+        izin: 0,
+      })
+    }
+  }
+
   // Build participants array
   const participants: ParticipantMonthlyRecap[] = []
   for (const [id, data] of byParticipant) {
     const totalCount = data.hadir + data.izin
+    const eligibleMeetings = opportunities(data.category)
     participants.push({
       participantId: id,
+      eligibleMeetings,
       participantName: data.name,
       participantGroup: data.group,
       participantCategory: data.category,
@@ -492,8 +567,8 @@ export function aggregateMonthlyRecap(
       izinCount: data.izin,
       totalCount,
       // Meeting-based: how many meetings did they attend?
-      attendanceRate: totalMeetings > 0 ? data.hadir / totalMeetings : 0,
-      izinRate: totalMeetings > 0 ? data.izin / totalMeetings : 0,
+      attendanceRate: eligibleMeetings > 0 ? data.hadir / eligibleMeetings : 0,
+      izinRate: eligibleMeetings > 0 ? data.izin / eligibleMeetings : 0,
     })
   }
   // Sort by attendance rate ascending (worst first for follow-up)
@@ -504,8 +579,11 @@ export function aggregateMonthlyRecap(
   const totalIzin = records.filter((r) => r.status === 'IZIN').length
   const totalSubmissions = records.length
 
-  // Census-based rate calculation: totalHadir / (totalMeetings * totalCensus)
-  const maxPossibleAttendance = totalMeetings * totalCensus
+  // Count only dates open to each census category.
+  const maxPossibleAttendance = censusParticipants.reduce(
+    (sum, p) => sum + opportunities(p.category),
+    0
+  )
 
   return {
     monthKey,
@@ -515,22 +593,24 @@ export function aggregateMonthlyRecap(
     byCategory: computeCategoryBreakdown(
       records,
       censusParticipants,
-      totalMeetings
+      totalMeetings,
+      opportunities
     ),
     byGender: computeGenderBreakdown(
       records,
       censusParticipants,
-      totalMeetings
+      totalMeetings,
+      opportunities
     ),
     byAbsenceReason: computeAbsenceReasonBreakdown(
       records,
-      totalCensus,
-      totalMeetings
+      maxPossibleAttendance
     ),
     byGroupGender: computeByGroupGender(
       records,
       censusParticipants,
-      totalMeetings
+      totalMeetings,
+      opportunities
     ),
     totals: {
       totalMeetings,
