@@ -136,10 +136,22 @@ export function FollowUpTable({
         header: 'Status',
         cell: ({ row }) =>
           row.original.izinCount > 0 ? (
-            <span className='font-medium'>
-              Izin
-              {row.original.izinCount > 1 ? ' ×' + row.original.izinCount : ''}
-            </span>
+            <div className='max-w-xs min-w-32'>
+              <span className='font-medium'>
+                Izin
+                {row.original.izinCount > 1
+                  ? ' ×' + row.original.izinCount
+                  : ''}
+              </span>
+              {row.original.izinNotes?.map((note) => (
+                <div
+                  key={note}
+                  className='mt-0.5 text-xs leading-5 [overflow-wrap:anywhere] whitespace-normal text-muted-foreground'
+                >
+                  {note}
+                </div>
+              ))}
+            </div>
           ) : (
             <span className='font-medium text-destructive'>Alpa</span>
           ),
