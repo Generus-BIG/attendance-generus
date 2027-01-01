@@ -3,6 +3,8 @@ import {
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
+  getFacetedRowModel,
+  getFacetedUniqueValues,
   getPaginationRowModel,
   useReactTable,
   type ColumnDef,
@@ -130,6 +132,7 @@ export function FollowUpTable({
       },
       {
         id: 'status',
+        getUniqueValues: (p) => followUpStatuses(p, totalMeetings),
         accessorFn: (p) => followUpStatuses(p, totalMeetings),
         filterFn: (row, id, values: string[]) =>
           row.getValue<string[]>(id).some((status) => values.includes(status)),
@@ -232,6 +235,8 @@ export function FollowUpTable({
       ? setSharedFilters
       : handleColumnFiltersChange,
     getCoreRowModel: getCoreRowModel(),
+    getFacetedRowModel: shared ? getFacetedRowModel() : undefined,
+    getFacetedUniqueValues: shared ? getFacetedUniqueValues() : undefined,
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   })
@@ -316,6 +321,7 @@ export function FollowUpTable({
               column={table.getColumn('status')}
               title='Status'
               options={statusOptions}
+              showZeroCount
             />
           )}
           {groupOptions.length > 0 && (
