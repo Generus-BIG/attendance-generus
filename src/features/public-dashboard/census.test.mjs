@@ -19,6 +19,7 @@ function entry(i, form_id = 'bakmi', day = 1) {
   return {
     form_id,
     participant_id: String(i),
+    participant_name: 'Peserta ' + i,
     category_value: census[i].category,
     group_value: 'Limo',
     gender_value: 'L',
@@ -94,4 +95,57 @@ test('follow-up lists eligible absentees, preserves izin and counts attendance o
       .length,
     3
   )
+})
+
+test('a late check-in on another date does not mark the entire census Alpa', async () => {
+  const { followUpStatus } = await vite.ssrLoadModule(
+    '/src/features/dashboard/utils/follow-up-status.ts'
+  )
+  const roster = Array.from({ length: 225 }, (_, i) => ({
+    ...census[0],
+    id: String(i),
+    name: 'Peserta ' + i,
+  }))
+  const records = roster
+    .slice(0, 139)
+    .map((p, i) => ({
+      ...entry(0, 'bakmi', i === 138 ? 2 : 1),
+      participant_id: p.id,
+      status: i < 20 ? 'IZIN' : 'HADIR',
+    }))
+  const recap = aggregateMonthlyRecap(records, new Date(), roster, {
+    forms: forms.slice(0, 1),
+  })
+  const statuses = recap.participants.map(followUpStatus)
+  assert.equal(statuses.filter((s) => s === 'Alpa').length, 86)
+  assert.equal(statuses.filter((s) => s === 'Izin').length, 20)
+  assert.equal(statuses.filter((s) => !s).length, 119)
+})
+
+test('shared follow-up renders only Izin and Alpa while the internal table retains all participants', async () => {
+  const { createElement } = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { FollowUpTable } = await vite.ssrLoadModule(
+    '/src/features/dashboard/components/follow-up-table.tsx'
+  )
+  const roster = census.map((p) => ({ ...p, name: 'Peserta ' + p.id }))
+  const recap = aggregateMonthlyRecap(
+    [entry(0), { ...entry(1), status: 'IZIN' }],
+    new Date(),
+    roster,
+    { forms: forms.slice(0, 1) }
+  )
+  const render = (shared) =>
+    renderToStaticMarkup(
+      createElement(FollowUpTable, { shared, recap, month: new Date() })
+    )
+  const html = render(true)
+  assert.doesNotMatch(html, /Peserta 0/)
+  assert.match(html, /Peserta 1/)
+  assert.match(html, /Peserta 2/)
+  assert.match(html, />Alpa</)
+  assert.match(html, />Izin</)
+  assert.match(html, /Status/)
+  assert.match(html, /Kelompok/)
+  assert.match(render(false), /Peserta 0/)
 })
