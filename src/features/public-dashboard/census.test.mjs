@@ -97,20 +97,29 @@ test('follow-up lists eligible absentees, preserves izin and counts attendance o
   )
 })
 
-test('shared follow-up excludes full attendance and supports mixed statuses across eligible dates', async () => {
-  const { followUpStatuses, statusOptions } = await vite.ssrLoadModule(
+test('a late check-in on another date does not mark the entire census Alpa', async () => {
+  const { followUpStatus } = await vite.ssrLoadModule(
     '/src/features/dashboard/utils/follow-up-status.ts'
   )
-  assert.deepEqual(
-    statusOptions.map((o) => o.value),
-    ['Alpa', 'Izin']
-  )
-  const statuses = (hadirCount, izinCount, eligibleMeetings) =>
-    followUpStatuses({ hadirCount, izinCount, eligibleMeetings }, 3)
-  assert.deepEqual(statuses(1, 0, 1), [])
-  assert.deepEqual(statuses(0, 1, 1), ['Izin'])
-  assert.deepEqual(statuses(0, 0, 1), ['Alpa'])
-  assert.deepEqual(statuses(1, 1, 3), ['Alpa', 'Izin'])
+  const roster = Array.from({ length: 225 }, (_, i) => ({
+    ...census[0],
+    id: String(i),
+    name: 'Peserta ' + i,
+  }))
+  const records = roster
+    .slice(0, 139)
+    .map((p, i) => ({
+      ...entry(0, 'bakmi', i === 138 ? 2 : 1),
+      participant_id: p.id,
+      status: i < 20 ? 'IZIN' : 'HADIR',
+    }))
+  const recap = aggregateMonthlyRecap(records, new Date(), roster, {
+    forms: forms.slice(0, 1),
+  })
+  const statuses = recap.participants.map(followUpStatus)
+  assert.equal(statuses.filter((s) => s === 'Alpa').length, 86)
+  assert.equal(statuses.filter((s) => s === 'Izin').length, 20)
+  assert.equal(statuses.filter((s) => !s).length, 119)
 })
 
 test('shared follow-up renders only Izin and Alpa while the internal table retains all participants', async () => {

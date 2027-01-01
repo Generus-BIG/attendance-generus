@@ -33,7 +33,7 @@ import {
   DataTableFacetedFilter,
 } from '@/components/data-table'
 import type { MonthlyFormRecap, ParticipantMonthlyRecap } from '../types'
-import { followUpStatuses, statusOptions } from '../utils/follow-up-status'
+import { followUpStatus, statusOptions } from '../utils/follow-up-status'
 import { RateBarCell } from './rate-bar-cell'
 
 type Props = {
@@ -66,10 +66,8 @@ export function FollowUpTable({
   const [sharedFilters, setSharedFilters] = useState<ColumnFiltersState>([])
   const participants = useMemo(() => {
     const rows = recap?.participants ?? []
-    return shared
-      ? rows.filter((p) => followUpStatuses(p, totalMeetings).length > 0)
-      : rows
-  }, [recap, shared, totalMeetings])
+    return shared ? rows.filter((p) => followUpStatus(p) !== undefined) : rows
+  }, [recap, shared])
 
   const { groupOptions, categoryOptions } = useMemo(() => {
     if (!participants.length) {
@@ -132,27 +130,19 @@ export function FollowUpTable({
       },
       {
         id: 'status',
-        getUniqueValues: (p) => followUpStatuses(p, totalMeetings),
-        accessorFn: (p) => followUpStatuses(p, totalMeetings),
+        accessorFn: followUpStatus,
         filterFn: (row, id, values: string[]) =>
-          row.getValue<string[]>(id).some((status) => values.includes(status)),
+          values.includes(row.getValue(id)),
         header: 'Status',
-        cell: ({ row }) => {
-          const p = row.original
-          const alpa = (p.eligibleMeetings ?? totalMeetings) - p.totalCount
-          return (
-            <div className='flex flex-wrap gap-2 font-medium'>
-              {alpa > 0 && (
-                <span className='text-destructive'>
-                  Alpa{alpa > 1 ? ' ×' + alpa : ''}
-                </span>
-              )}
-              {p.izinCount > 0 && (
-                <span>Izin{p.izinCount > 1 ? ' ×' + p.izinCount : ''}</span>
-              )}
-            </div>
-          )
-        },
+        cell: ({ row }) =>
+          row.original.izinCount > 0 ? (
+            <span className='font-medium'>
+              Izin
+              {row.original.izinCount > 1 ? ' ×' + row.original.izinCount : ''}
+            </span>
+          ) : (
+            <span className='font-medium text-destructive'>Alpa</span>
+          ),
       },
       {
         accessorKey: 'hadirCount',
@@ -294,7 +284,7 @@ export function FollowUpTable({
         <CardTitle>Tindak Lanjut Peserta</CardTitle>
         <CardDescription className='text-pretty'>
           {shared
-            ? 'Peserta yang izin atau alpa pada pertemuan yang dipilih.'
+            ? 'Alpa berarti tidak ada catatan hadir atau izin selama periode yang dipilih.'
             : 'Daftar peserta dengan rincian kehadiran bulan ini.'}
         </CardDescription>
       </CardHeader>

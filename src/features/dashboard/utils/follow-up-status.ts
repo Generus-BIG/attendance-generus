@@ -5,10 +5,8 @@ export const statusOptions = [
   { label: 'Izin', value: 'Izin' },
 ]
 
-export function followUpStatuses(p: ParticipantMonthlyRecap, meetings: number) {
-  const alpa = (p.eligibleMeetings ?? meetings) - p.hadirCount - p.izinCount
-  const statuses: string[] = []
-  if (alpa > 0) statuses.push('Alpa')
-  if (p.izinCount > 0) statuses.push('Izin')
-  return statuses
+// Follow-up is per person across the selection, not per missed date.
+export function followUpStatus(p: ParticipantMonthlyRecap) {
+  if (p.izinCount > 0) return 'Izin'
+  return p.hadirCount === 0 ? 'Alpa' : undefined
 }
