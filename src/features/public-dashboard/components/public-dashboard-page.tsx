@@ -217,9 +217,14 @@ export function PublicDashboardPage({
     return aggregateMonthlyRecap(
       selectedRecords,
       dashboardMonthDate,
-      data.censusParticipants
+      data.censusParticipants,
+      {
+        forms: data.forms.filter(
+          (f) => !selectedFormId || f.id === selectedFormId
+        ),
+      }
     )
-  }, [dashboardMonthDate, data, selectedRecords])
+  }, [dashboardMonthDate, data, selectedRecords, selectedFormId])
 
   const selectedPrevRecap = useMemo(() => {
     if (!isMonthlyMode) return undefined
@@ -227,9 +232,20 @@ export function PublicDashboardPage({
     return aggregateMonthlyRecap(
       selectedPrevRecords,
       prevMonthDate,
-      prevPayload.censusParticipants
+      prevPayload.censusParticipants,
+      {
+        forms: prevPayload.forms.filter(
+          (f) => !selectedFormId || f.id === selectedFormId
+        ),
+      }
     )
-  }, [isMonthlyMode, prevPayload, prevMonthDate, selectedPrevRecords])
+  }, [
+    isMonthlyMode,
+    prevPayload,
+    prevMonthDate,
+    selectedPrevRecords,
+    selectedFormId,
+  ])
 
   const setMonth = (newMonth: Date) => {
     navigate({
@@ -395,6 +411,20 @@ export function PublicDashboardPage({
               }
             />
           </div>
+        )}
+
+        {data.share.visibleSections.statCards && selectedRecap && (
+          <p className='text-sm text-muted-foreground'>
+            <strong className='font-medium text-foreground'>
+              Sensus sesuai form · {selectedRecap.totals.totalCensus} peserta
+            </strong>
+            {data.share.visibleSections.categoryChart &&
+              selectedRecap.byCategory.map((row) => (
+                <span className='ms-3 inline-block' key={row.category}>
+                  {row.category} {row.totalSensus}
+                </span>
+              ))}
+          </p>
         )}
 
         <MonthlyFormDashboard

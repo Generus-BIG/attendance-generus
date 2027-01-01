@@ -11,6 +11,7 @@ import {
 import {
   type PublicDashboardPayload,
   type PublicDashboardRecord,
+  type PublicForm,
 } from './types'
 
 type RpcPayload = {
@@ -24,7 +25,7 @@ type RpcPayload = {
     formMode: 'all' | 'selected'
     formIds?: string[]
   }
-  forms?: Array<{ id: string; title: string; date: string }>
+  forms?: PublicForm[]
   records?: PublicDashboardRecord[]
   censusParticipants?: CensusParticipant[]
 }
@@ -56,7 +57,8 @@ export async function fetchPublicDashboardPayload(
   const recap = aggregateMonthlyRecap(
     records,
     parseISO(`${monthKey}-01`),
-    censusParticipants
+    censusParticipants,
+    { forms }
   )
 
   return {

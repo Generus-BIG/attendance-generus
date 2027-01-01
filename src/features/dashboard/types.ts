@@ -38,6 +38,7 @@ export type AttendanceRecord = {
 
 // Aggregated meeting recap for a single date
 export type MeetingRecap = {
+  eligibleCensus?: number
   date: string // YYYY-MM-DD
   hadir: number
   izin: number
@@ -89,7 +90,8 @@ export type ParticipantMonthlyRecap = {
   hadirCount: number
   izinCount: number
   totalCount: number
-  /** attendanceRate = hadirCount / totalMeetings (meeting-based) */
+  eligibleMeetings?: number
+  /** Share rates use meetings open to this category. */
   attendanceRate: number
   /** izinRate = izinCount / totalMeetings (meeting-based) */
   izinRate: number

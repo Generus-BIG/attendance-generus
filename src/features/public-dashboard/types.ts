@@ -10,6 +10,10 @@ export type PublicDashboardRecord = AttendanceRecord & {
   permission_description: string | null
 }
 
+export type PublicForm = Pick<DashboardFormItem, 'id' | 'title' | 'date'> & {
+  categories: string[]
+}
+
 export type PublicDashboardPayload =
   | { status: 'unavailable' }
   | {
@@ -23,7 +27,7 @@ export type PublicDashboardPayload =
         formMode: 'all' | 'selected'
         formIds: string[]
       }
-      forms: Pick<DashboardFormItem, 'id' | 'title' | 'date'>[]
+      forms: PublicForm[]
       records: PublicDashboardRecord[]
       censusParticipants: CensusParticipant[]
       recap: MonthlyFormRecap
